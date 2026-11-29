@@ -11,65 +11,74 @@ HWND trang[3] = {NULL, NULL, NULL};
 HWND maSinhVien = NULL, hoTen = NULL, maLop = NULL, bangSinhVien = NULL;
 HWND maDiemDanh = NULL, ngayHoc = NULL, coMat = NULL, bangDiemDanh = NULL;
 HWND topKEdit = NULL, bangXepHang = NULL;
+HFONT gFontTieuDeTrang = NULL;
+
+void TaoTieuDeTrang(HWND p, const wchar_t* tieuDe, const wchar_t* moTa) {
+    HWND tieuDeControl = TaoNhan(p, tieuDe, 22, 16, 600);
+    HWND moTaControl = TaoNhan(p, moTa, 22, 44, 700);
+    SendMessageW(tieuDeControl, WM_SETFONT, (WPARAM)gFontTieuDeTrang, TRUE);
+}
 
 // ===== Tao giao dien tung trang =====
 
 // Trang Sinh vien: ba o nhap, nam nut Them/Xoa/Sua/Luu file/Doc file, bang
 void TaoTrangSinhVien(HWND p) {
-    TaoNhan(p, L"Mã SV", 18, 22, 55);
-    maSinhVien = TaoO(p, IDC_MA_SV, 78, 20, 110);
+    TaoTieuDeTrang(p, L"QUẢN LÝ SINH VIÊN", L"Thêm, cập nhật hồ sơ và quản lý danh sách lớp học.");
+    TaoNhan(p, L"Mã SV", 22, 88, 60);
+    maSinhVien = TaoO(p, IDC_MA_SV, 88, 84, 145);
 
-    TaoNhan(p, L"Họ tên", 200, 22, 58);
-    hoTen = TaoO(p, IDC_HO_TEN, 262, 20, 150);
+    TaoNhan(p, L"Họ tên", 255, 88, 60);
+    hoTen = TaoO(p, IDC_HO_TEN, 319, 84, 220);
 
-    TaoNhan(p, L"Mã lớp", 424, 22, 58);
-    maLop = TaoO(p, IDC_MA_LOP, 486, 20, 90);
+    TaoNhan(p, L"Mã lớp", 560, 88, 58);
+    maLop = TaoO(p, IDC_MA_LOP, 622, 84, 130);
 
-    TaoNut(p, IDC_BTN_THEM_SV, L"Thêm", 590, 18, 85);
-    TaoNut(p, IDC_BTN_XOA_SV, L"Xóa", 682, 18, 85);
-    TaoNut(p, IDC_BTN_SUA_SV, L"Sửa", 774, 18, 85);
+    TaoNut(p, IDC_BTN_THEM_SV, L"Thêm sinh viên", 22, 126, 132);
+    TaoNut(p, IDC_BTN_XOA_SV, L"Xóa", 164, 126, 90);
+    TaoNut(p, IDC_BTN_SUA_SV, L"Sửa", 264, 126, 90);
 
-    // Hai nut luu doc file va xuat bao cao dat o hang thu hai
-    TaoNut(p, IDC_BTN_LUU_FILE, L"Lưu file", 590, 52, 85);
-    TaoNut(p, IDC_BTN_DOC_FILE, L"Đọc file", 682, 52, 85);
-    TaoNut(p, IDC_BTN_XUAT_BAO_CAO, L"Xuất báo cáo", 774, 52, 85);
+    TaoNut(p, IDC_BTN_LUU_FILE, L"Lưu dữ liệu", 380, 126, 112);
+    TaoNut(p, IDC_BTN_DOC_FILE, L"Đọc dữ liệu", 502, 126, 112);
+    TaoNut(p, IDC_BTN_XUAT_BAO_CAO, L"Xuất báo cáo", 624, 126, 126);
 
     bangSinhVien = TaoBang(p, IDC_BANG_SINH_VIEN,
-                           L"Mã SV", L"Họ tên", L"Mã lớp", NULL, 92);
+                           L"Mã sinh viên", L"Họ tên", L"Mã lớp", NULL, 176);
 }
 
 // Trang Diem danh: o ma SV, chon ngay, check Co mat, nut Luu, bang
 void TaoTrangDiemDanh(HWND p) {
-    TaoNhan(p, L"Mã SV", 18, 22, 60);
-    maDiemDanh = TaoO(p, IDC_MA_DIEM_DANH, 85, 20, 130);
+    TaoTieuDeTrang(p, L"ĐIỂM DANH", L"Ghi nhận chuyên cần theo ngày và theo dõi trạng thái từng sinh viên.");
+    TaoNhan(p, L"Mã SV", 22, 88, 60);
+    maDiemDanh = TaoO(p, IDC_MA_DIEM_DANH, 88, 84, 160);
 
-    TaoNhan(p, L"Ngày học", 232, 22, 85);
+    TaoNhan(p, L"Ngày học", 270, 88, 85);
     ngayHoc = CreateWindowExW(0, DATETIMEPICK_CLASSW, L"",
                               WS_CHILD | WS_VISIBLE | WS_TABSTOP | DTS_SHORTDATEFORMAT,
-                              320, 20, 150, 26, p,
+                               360, 84, 170, 28, p,
                               (HMENU)(INT_PTR)IDC_NGAY_HOC, hInst, NULL);
     DatFont(ngayHoc);
 
     coMat = CreateWindowExW(0, L"BUTTON", L"Có mặt",
                             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
-                            490, 22, 120, 26, p,
+                              552, 86, 120, 28, p,
                             (HMENU)(INT_PTR)IDC_CO_MAT, hInst, NULL);
     DatFont(coMat);
     SendMessageW(coMat, BM_SETCHECK, BST_CHECKED, 0);
 
-    TaoNut(p, IDC_BTN_LUU_DIEM_DANH, L"Lưu điểm danh", 630, 18, 150);
+    TaoNut(p, IDC_BTN_LUU_DIEM_DANH, L"Ghi nhận điểm danh", 684, 82, 164);
 
     bangDiemDanh = TaoBang(p, IDC_BANG_DIEM_DANH,
-                           L"Mã SV", L"Ngày học", L"Trạng thái", NULL, 70);
+                           L"Mã sinh viên", L"Ngày học", L"Trạng thái", NULL, 140);
 }
 
 // Trang Xep hang: o nhap K, nut tang giam, nut Xem, bang
 void TaoTrangXepHang(HWND p) {
-    TaoNhan(p, L"Số sinh viên Top K", 18, 22, 160);
+    TaoTieuDeTrang(p, L"XẾP HẠNG HỌC TẬP", L"Tổng hợp điểm chuyên cần và xem nhanh những sinh viên có kết quả cao.");
+    TaoNhan(p, L"Số lượng sinh viên (K)", 22, 88, 190);
 
     topKEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1",
                                WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_NUMBER | ES_RIGHT,
-                               184, 20, 100, 26, p,
+                                220, 84, 110, 28, p,
                                (HMENU)(INT_PTR)IDC_TOP_K_EDIT, hInst, NULL);
     DatFont(topKEdit);
 
@@ -77,14 +86,14 @@ void TaoTrangXepHang(HWND p) {
     HWND nutTangGiam = CreateWindowExW(0, UPDOWN_CLASSW, L"",
                                        WS_CHILD | WS_VISIBLE | UDS_SETBUDDYINT |
                                        UDS_ALIGNRIGHT | UDS_ARROWKEYS,
-                                       268, 20, 16, 26, p, NULL, hInst, NULL);
+                                        314, 84, 16, 28, p, NULL, hInst, NULL);
     SendMessageW(nutTangGiam, UDM_SETBUDDY, (WPARAM)topKEdit, 0);
     SendMessageW(nutTangGiam, UDM_SETRANGE32, 1, 1000);
 
-    TaoNut(p, IDC_BTN_XEM_TOP_K, L"Xem Top K", 320, 18, 130);
+    TaoNut(p, IDC_BTN_XEM_TOP_K, L"Cập nhật xếp hạng", 360, 82, 170);
 
     bangXepHang = TaoBang(p, IDC_BANG_XEP_HANG,
-                          L"Hạng", L"Mã SV", L"Họ tên", L"Điểm", 70);
+                           L"Hạng", L"Mã sinh viên", L"Họ tên", L"Điểm", 140);
 }
 
 // ===== Tao toan bo giao dien =====
@@ -93,9 +102,10 @@ void TaoGiaoDien(HWND h) {
     cuaSo = h;
 
     tab = CreateWindowExW(0, WC_TABCONTROLW, L"",
-                          WS_CHILD | WS_VISIBLE | TCS_FOCUSNEVER,
+                          WS_CHILD | WS_VISIBLE | TCS_FOCUSNEVER | TCS_FIXEDWIDTH,
                           0, 0, 0, 0, h, (HMENU)(INT_PTR)IDC_TAB, hInst, NULL);
     DatFont(tab);
+    TabCtrl_SetItemSize(tab, 132, 34);
 
     // Them ba tab
     TCITEMW muc = {0};
@@ -146,7 +156,7 @@ void BoTriCuaSo(HWND h) {
     // Ba bang gian theo kich thuoc cua so
     // Trang Sinh vien co 2 hang nut nen bang phai ha xuong thap hon
     HWND bang[3] = {bangSinhVien, bangDiemDanh, bangXepHang};
-    int viTriY[3] = {92, 70, 70};
+    int viTriY[3] = {176, 140, 140};
 
     for (int i = 0; i < 3; i++) {
         MoveWindow(bang[i], 18, viTriY[i], rong - 36, cao - viTriY[i] - 30, TRUE);
@@ -179,18 +189,28 @@ void XuLyLenh(WORD id, WORD thongBao) {
 
 // Xu ly su kien cua tung trang
 LRESULT CALLBACK XuLyTrang(HWND h, UINT thongDiep, WPARAM wParam, LPARAM lParam) {
-    // To nen xam cho trang
+    // Nen trang sang de bang va cac o nhap co phan cap ro rang.
     if (thongDiep == WM_ERASEBKGND) {
         RECT rc;
         GetClientRect(h, &rc);
-        FillRect((HDC)wParam, &rc, GetSysColorBrush(COLOR_BTNFACE));
+        HDC dc = (HDC)wParam;
+        FillRect(dc, &rc, GetSysColorBrush(COLOR_WINDOW));
+        RECT dauTrang = {0, 0, rc.right, 68};
+        HBRUSH nenDau = CreateSolidBrush(RGB(239, 245, 252));
+        FillRect(dc, &dauTrang, nenDau);
+        DeleteObject(nenDau);
+        RECT vach = {0, 67, rc.right, 69};
+        HBRUSH mauVach = CreateSolidBrush(RGB(202, 218, 237));
+        FillRect(dc, &vach, mauVach);
+        DeleteObject(mauVach);
         return 1;
     }
 
-    // Nen trong suot cho cac nhan
+    // Nhan dung mau chu dam, nen trong suot tren trang trang.
     if (thongDiep == WM_CTLCOLORSTATIC) {
+        SetTextColor((HDC)wParam, RGB(36, 53, 76));
         SetBkMode((HDC)wParam, TRANSPARENT);
-        return (LRESULT)GetSysColorBrush(COLOR_BTNFACE);
+        return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
     }
 
     // Nut nam trong trang nen thong diep gui toi trang
@@ -217,8 +237,8 @@ LRESULT CALLBACK XuLyCuaSo(HWND h, UINT thongDiep, WPARAM wParam, LPARAM lParam)
     // Khong cho thu nho qua 850 x 560
     if (thongDiep == WM_GETMINMAXINFO) {
         MINMAXINFO* info = (MINMAXINFO*)lParam;
-        info->ptMinTrackSize.x = 850;
-        info->ptMinTrackSize.y = 560;
+        info->ptMinTrackSize.x = 900;
+        info->ptMinTrackSize.y = 620;
         return 0;
     }
 
@@ -273,9 +293,14 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
 
     KhoiTaoThuVien();
     gFont = TaoFont();
+    gFontTieuDeTrang = CreateFontW(20, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+                                   DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                                   CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE,
+                                   L"Segoe UI");
 
     if (!HienDangNhap(hInstance)) {
         if (gFont) DeleteObject(gFont);
+        if (gFontTieuDeTrang) DeleteObject(gFontTieuDeTrang);
         return 0;
     }
 
@@ -285,7 +310,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
     cuaSo = CreateWindowExW(0, L"DA030MainForm",
                             L"DA-030 - Điểm danh và xếp hạng học tập",
                             WS_OVERLAPPEDWINDOW,
-                            CW_USEDEFAULT, CW_USEDEFAULT, 1000, 660,
+                            CW_USEDEFAULT, CW_USEDEFAULT, 1120, 760,
                             NULL, NULL, hInst, NULL);
     if (cuaSo == NULL) return 1;
 
@@ -302,5 +327,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
             DispatchMessageW(&msg);
         }
     }
+    if (gFontTieuDeTrang) DeleteObject(gFontTieuDeTrang);
+    if (gFont) DeleteObject(gFont);
     return 0;
 }

@@ -25,6 +25,8 @@ bool gDangNhapThanhCong = false;
 bool gDangOManDangKy = false;
 wchar_t gTenAdmin[128] = {};
 wchar_t gMatKhauAdmin[128] = {};
+HFONT gFontLogin = NULL;
+HFONT gFontTieuDeLogin = NULL;
 
 HWND TaoControlLogin(HWND cha, const wchar_t* lop, const wchar_t* chu,
                      DWORD style, int x, int y, int rong, int cao, int id = 0) {
@@ -32,7 +34,8 @@ HWND TaoControlLogin(HWND cha, const wchar_t* lop, const wchar_t* chu,
                              x, y, rong, cao, cha,
                              id ? (HMENU)(INT_PTR)id : NULL,
                              GetModuleHandleW(NULL), NULL);
-    if (h) SendMessageW(h, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
+    if (h) SendMessageW(h, WM_SETFONT,
+                         (WPARAM)(gFontLogin ? gFontLogin : GetStockObject(DEFAULT_GUI_FONT)), TRUE);
     return h;
 }
 
@@ -106,9 +109,30 @@ void XuLyNutChinh() {
 
 LRESULT CALLBACK XuLyCuaSoDangNhap(HWND h, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
+    case WM_ERASEBKGND: {
+        RECT rc;
+        GetClientRect(h, &rc);
+        FillRect((HDC)wParam, &rc, GetSysColorBrush(COLOR_WINDOW));
+        RECT accent = {0, 0, rc.right, 6};
+        HBRUSH brush = CreateSolidBrush(RGB(34, 115, 190));
+        FillRect((HDC)wParam, &accent, brush);
+        DeleteObject(brush);
+        return 1;
+    }
+
+    case WM_CTLCOLORSTATIC: {
+        HDC dc = (HDC)wParam;
+        SetTextColor(dc, (HWND)lParam == gNhanTieuDe
+                             ? RGB(29, 78, 125) : RGB(48, 62, 78));
+        SetBkMode(dc, TRANSPARENT);
+        return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
+    }
+
     case WM_CREATE:
         gNhanTieuDe = TaoControlLogin(h, L"STATIC", L"ĐĂNG NHẬP HỆ THỐNG",
                                       SS_CENTER, 35, 24, 350, 34);
+        if (gFontTieuDeLogin)
+            SendMessageW(gNhanTieuDe, WM_SETFONT, (WPARAM)gFontTieuDeLogin, TRUE);
         gNhanUsername = TaoControlLogin(h, L"STATIC", L"Tên đăng nhập",
                                        0, 38, 80, 160, 24);
         gOUsername = TaoControlLogin(h, L"EDIT", L"",
@@ -187,6 +211,12 @@ LRESULT CALLBACK XuLyCuaSoDangNhap(HWND h, UINT msg, WPARAM wParam, LPARAM lPara
 
 bool HienDangNhap(HINSTANCE hInstance) {
     gDangNhapThanhCong = false;
+    gFontLogin = CreateFontW(17, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                             CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+    gFontTieuDeLogin = CreateFontW(23, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+                                  DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                                  CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
 
     WNDCLASSEXW wc = {};
     wc.cbSize = sizeof(wc);
@@ -207,7 +237,13 @@ bool HienDangNhap(HINSTANCE hInstance) {
         WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         CW_USEDEFAULT, CW_USEDEFAULT, 430, 405,
         NULL, NULL, hInstance, NULL);
-    if (!gCuaSoDangNhap) return false;
+    if (!gCuaSoDangNhap) {
+        if (gFontLogin) DeleteObject(gFontLogin);
+        if (gFontTieuDeLogin) DeleteObject(gFontTieuDeLogin);
+        gFontLogin = NULL;
+        gFontTieuDeLogin = NULL;
+        return false;
+    }
 
     RECT rc = {};
     GetWindowRect(gCuaSoDangNhap, &rc);
@@ -226,5 +262,9 @@ bool HienDangNhap(HINSTANCE hInstance) {
     }
 
     UnregisterClassW(TEN_LOP_DANG_NHAP, hInstance);
+    if (gFontLogin) DeleteObject(gFontLogin);
+    if (gFontTieuDeLogin) DeleteObject(gFontTieuDeLogin);
+    gFontLogin = NULL;
+    gFontTieuDeLogin = NULL;
     return gDangNhapThanhCong;
 }

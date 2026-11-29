@@ -18,7 +18,7 @@ void KhoiTaoThuVien() {
 
 // Tao font chu cho toan bo giao dien
 HFONT TaoFont() {
-    return CreateFontW(16, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+    return CreateFontW(17, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                        DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE,
                        L"Segoe UI");
@@ -76,7 +76,9 @@ HWND TaoBang(HWND cha, int id, const wchar_t* cot0, const wchar_t* cot1,
                                 LVS_REPORT | LVS_SINGLESEL,
                                 18, y, 900, 380, cha, (HMENU)(INT_PTR)id,
                                 hInst, NULL);
-    ListView_SetExtendedListViewStyle(bang, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+     ListView_SetExtendedListViewStyle(bang, LVS_EX_FULLROWSELECT |
+                                       LVS_EX_DOUBLEBUFFER | LVS_EX_GRIDLINES |
+                                       LVS_EX_HEADERDRAGDROP);
 
     ThemCot(bang, 0, cot0);
     if (cot1) ThemCot(bang, 1, cot1);
