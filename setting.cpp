@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <wchar.h>
 
 // Ba cau truc du lieu cua chuong trinh
 DanhSachDac danhSachDac;        // mang tinh
@@ -61,6 +62,9 @@ void ThemSinhVien() {
     wcscpy_s(sv.maLop, lop);
     sv.soBuoiCoMat = 0;
     sv.tongSoBuoi = 0;
+    sv.diemGiuaKy = 0;
+    sv.diemCuoiKy = 0;
+    sv.diemChuyenCan = 0;
     sv.diem = 0;
 
     // Luu vao ca ba cau truc du lieu
@@ -73,6 +77,7 @@ void ThemSinhVien() {
 
     // Them mot dong vao bang
     ThemDong(bangSinhVien, ma, ten, lop, NULL);
+    NapBangDiemSo();
 
     // Xoa cac o nhap va dua con tro ve o Ma SV
     DatChuoi(maSinhVien, L"");
@@ -94,11 +99,10 @@ void TinhLaiDiemTatCa() {
         sv->soBuoiCoMat = DemBuoiCoMatCuaSV(&lichSu, sv->ma);
         sv->tongSoBuoi = tongBuoi;
 
-        if (tongBuoi > 0) {
-            sv->diem = (double)sv->soBuoiCoMat / (double)tongBuoi * 10.0;
-        } else {
-            sv->diem = 0;
-        }
+        sv->diemChuyenCan = tongBuoi > 0
+            ? (double)sv->soBuoiCoMat / (double)tongBuoi * 10.0
+            : 0;
+        CapNhatDiemTongKet(sv);
 
         DongBoLienKet(sv);
 
@@ -108,6 +112,84 @@ void TinhLaiDiemTatCa() {
             ThemCay(&cayXepHang, sv);
         }
     }
+}
+
+void CapNhatDiemTongKet(SinhVien* sv) {
+    if (sv == NULL) return;
+    sv->diem = sv->diemGiuaKy * 0.30 + sv->diemCuoiKy * 0.50 +
+               sv->diemChuyenCan * 0.20;
+}
+
+void NapBangDiemSo() {
+    if (bangDiemSo == NULL) return;
+    ListView_DeleteAllItems(bangDiemSo);
+
+    for (int i = 0; i < danhSachDac.soLuong; i++) {
+        const SinhVien* sv = &danhSachDac.ds[i];
+        LVITEMW item = {};
+        item.mask = LVIF_TEXT;
+        item.iItem = i;
+        item.pszText = const_cast<wchar_t*>(sv->ma);
+        int dong = ListView_InsertItem(bangDiemSo, &item);
+
+        wchar_t giuaKy[MAX_CHU], cuoiKy[MAX_CHU], chuyenCan[MAX_CHU], tongKet[MAX_CHU];
+        swprintf_s(giuaKy, L"%.2f", sv->diemGiuaKy);
+        swprintf_s(cuoiKy, L"%.2f", sv->diemCuoiKy);
+        swprintf_s(chuyenCan, L"%.2f", sv->diemChuyenCan);
+        swprintf_s(tongKet, L"%.2f", sv->diem);
+        ListView_SetItemText(bangDiemSo, dong, 1, const_cast<wchar_t*>(sv->hoTen));
+        ListView_SetItemText(bangDiemSo, dong, 2, giuaKy);
+        ListView_SetItemText(bangDiemSo, dong, 3, cuoiKy);
+        ListView_SetItemText(bangDiemSo, dong, 4, chuyenCan);
+        ListView_SetItemText(bangDiemSo, dong, 5, tongKet);
+    }
+}
+
+bool DocDiem(HWND o, double* diem) {
+    wchar_t chuoi[64] = {};
+    GetWindowTextW(o, chuoi, (int)_countof(chuoi));
+    if (chuoi[0] == L'\0') return false;
+
+    wchar_t* cuoi = NULL;
+    double giaTri = wcstod(chuoi, &cuoi);
+    while (cuoi && (*cuoi == L' ' || *cuoi == L'\t')) cuoi++;
+    if (cuoi == chuoi || cuoi == NULL || *cuoi != L'\0' ||
+        !(giaTri >= 0 && giaTri <= 10)) return false;
+    *diem = giaTri;
+    return true;
+}
+
+void CapNhatDiem() {
+    wchar_t ma[MAX_CHU];
+    double giuaKy, cuoiKy;
+    DocO(maNhapDiem, ma);
+    if (ma[0] == L'\0') {
+        CanhBao(L"Vui lòng nhập mã sinh viên.");
+        return;
+    }
+    if (!DocDiem(diemGiuaKy, &giuaKy) || !DocDiem(diemCuoiKy, &cuoiKy)) {
+        CanhBao(L"Điểm giữa kỳ và cuối kỳ phải là số từ 0 đến 10.");
+        return;
+    }
+
+    int viTri = TimDac(&danhSachDac, ma);
+    if (viTri < 0) {
+        CanhBao(L"Không tìm thấy sinh viên có mã này.");
+        return;
+    }
+
+    SinhVien* sv = &danhSachDac.ds[viTri];
+    sv->diemGiuaKy = giuaKy;
+    sv->diemCuoiKy = cuoiKy;
+    CapNhatDiemTongKet(sv);
+    DongBoLienKet(sv);
+    CapNhatCay(&cayXepHang, sv);
+    NapBangDiemSo();
+    DatChuoi(maNhapDiem, L"");
+    DatChuoi(diemGiuaKy, L"");
+    DatChuoi(diemCuoiKy, L"");
+    ChonO(maNhapDiem);
+    ThongBao(L"Đã cập nhật điểm và điểm tổng kết.");
 }
 
 // Xoa mot sinh vien khoi danh sach
@@ -149,6 +231,7 @@ void XoaSinhVien() {
 
     // Xoa dong trong bang
     XoaDongTheoMa(bangSinhVien, ma);
+    NapBangDiemSo();
 
     // Xoa o nhap va dua con tro ve
     DatChuoi(maSinhVien, L"");
@@ -205,6 +288,7 @@ void SuaSinhVien() {
     // Cap nhat lai dong trong bang: xoa dong cu roi them dong moi
     XoaDongTheoMa(bangSinhVien, ma);
     ThemDong(bangSinhVien, sv->ma, sv->hoTen, sv->maLop, NULL);
+    NapBangDiemSo();
 
     // Xoa cac o nhap va dua con tro ve
     DatChuoi(maSinhVien, L"");
@@ -311,14 +395,27 @@ void XemXepHang() {
             break;
         }
 
-        // Doi so hang va diem ra chuoi
+        // Cay AVL duoc sap xep theo diem tong ket.
         wchar_t hangChu[MAX_CHU];
         swprintf_s(hangChu, L"%d", hang);
 
-        wchar_t diemChu[MAX_CHU];
-        swprintf_s(diemChu, L"%.2f", nut->sv.diem);
+        wchar_t chuyenCan[MAX_CHU], giuaKy[MAX_CHU], cuoiKy[MAX_CHU], tongKet[MAX_CHU];
+        swprintf_s(chuyenCan, L"%.2f", nut->sv.diemChuyenCan);
+        swprintf_s(giuaKy, L"%.2f", nut->sv.diemGiuaKy);
+        swprintf_s(cuoiKy, L"%.2f", nut->sv.diemCuoiKy);
+        swprintf_s(tongKet, L"%.2f", nut->sv.diem);
 
-        ThemDong(bangXepHang, hangChu, nut->sv.ma, nut->sv.hoTen, diemChu);
+        LVITEMW item = {};
+        item.mask = LVIF_TEXT;
+        item.iItem = ListView_GetItemCount(bangXepHang);
+        item.pszText = hangChu;
+        int dong = ListView_InsertItem(bangXepHang, &item);
+        ListView_SetItemText(bangXepHang, dong, 1, const_cast<wchar_t*>(nut->sv.ma));
+        ListView_SetItemText(bangXepHang, dong, 2, const_cast<wchar_t*>(nut->sv.hoTen));
+        ListView_SetItemText(bangXepHang, dong, 3, chuyenCan);
+        ListView_SetItemText(bangXepHang, dong, 4, giuaKy);
+        ListView_SetItemText(bangXepHang, dong, 5, cuoiKy);
+        ListView_SetItemText(bangXepHang, dong, 6, tongKet);
     }
 
     // Bao ket qua

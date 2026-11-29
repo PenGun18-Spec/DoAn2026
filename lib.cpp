@@ -70,7 +70,8 @@ void ThemCot(HWND bang, int chiSo, const wchar_t* ten) {
 
 // Tao mot bang (ListView). Cot nao khong dung thi truyen NULL.
 HWND TaoBang(HWND cha, int id, const wchar_t* cot0, const wchar_t* cot1,
-             const wchar_t* cot2, const wchar_t* cot3, int y) {
+             const wchar_t* cot2, const wchar_t* cot3, const wchar_t* cot4,
+             const wchar_t* cot5, const wchar_t* cot6, int y) {
     HWND bang = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
                                 WS_CHILD | WS_VISIBLE | WS_TABSTOP |
                                 LVS_REPORT | LVS_SINGLESEL,
@@ -84,6 +85,9 @@ HWND TaoBang(HWND cha, int id, const wchar_t* cot0, const wchar_t* cot1,
     if (cot1) ThemCot(bang, 1, cot1);
     if (cot2) ThemCot(bang, 2, cot2);
     if (cot3) ThemCot(bang, 3, cot3);
+    if (cot4) ThemCot(bang, 4, cot4);
+    if (cot5) ThemCot(bang, 5, cot5);
+    if (cot6) ThemCot(bang, 6, cot6);
 
     DatFont(bang);
     return bang;

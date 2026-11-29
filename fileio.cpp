@@ -63,7 +63,7 @@ void NapBangSinhVien() {
 }
 
 // ===== LUU FILE =====
-// sinhvien.txt : ma|hoTen|maLop|soBuoiCoMat|tongSoBuoi
+// sinhvien.txt : ma|hoTen|maLop|soBuoiCoMat|tongSoBuoi|diemGiuaKy|diemCuoiKy
 // diemdanh.txt : ma|ngay|thang|nam|coMat
 void LuuFile() {
     FILE* f = NULL;
@@ -77,16 +77,17 @@ void LuuFile() {
 
     fwprintf(f, L"DANH SACH SINH VIEN - DA-030\n");
     fwprintf(f, L"==========================================================================\n");
-    fwprintf(f, L"Ma SV        | Ho va ten                 | Ma lop | Co mat | Tong buoi\n");
-    fwprintf(f, L"-------------+---------------------------+--------+--------+-----------\n");
+    fwprintf(f, L"Ma SV        | Ho va ten                 | Ma lop | Co mat | Tong buoi | Giua ky | Cuoi ky\n");
+    fwprintf(f, L"-------------+---------------------------+--------+--------+-----------+---------+---------\n");
 
     for (NutLienKet* p = danhSachLienKet.dau; p != NULL; p = p->next) {
-        fwprintf(f, L"%-12s | %-25s | %-6s | %6d | %9d\n",
+        fwprintf(f, L"%-12s | %-25s | %-6s | %6d | %9d | %7.2f | %7.2f\n",
                  p->sv.ma, p->sv.hoTen, p->sv.maLop,
-                 p->sv.soBuoiCoMat, p->sv.tongSoBuoi);
+                 p->sv.soBuoiCoMat, p->sv.tongSoBuoi,
+                 p->sv.diemGiuaKy, p->sv.diemCuoiKy);
     }
     fwprintf(f, L"==========================================================================\n");
-    fwprintf(f, L"Ghi chu: Diem duoc tinh tu so buoi co mat / tong so buoi * 10.\n");
+    fwprintf(f, L"Diem tong ket = giua ky * 30%% + cuoi ky * 50%% + chuyen can * 20%%.\n");
     fclose(f);
 
     // --- Ghi lich su diem danh ---
@@ -132,6 +133,8 @@ void DocFile() {
     wchar_t lop[MAX_CHU];
     int soBuoiCoMat;
     int tongSoBuoi;
+    double diemGiuaKy;
+    double diemCuoiKy;
 
     // Doc ca dinh dang bang moi va dinh dang cu dang ma|ten|lop|coMat|tongBuoi.
     wchar_t dong[512];
@@ -144,12 +147,22 @@ void DocFile() {
             continue;
         }
 
-        if (swscanf_s(dong, L"%99[^|]|%99[^|]|%99[^|]|%d|%d",
+        int soTruong = swscanf_s(dong, L"%99[^|]|%99[^|]|%99[^|]|%d|%d|%lf|%lf",
                       ma, (unsigned)_countof(ma),
                       ten, (unsigned)_countof(ten),
                       lop, (unsigned)_countof(lop),
-                      &soBuoiCoMat, &tongSoBuoi) != 5) {
-            continue;
+                      &soBuoiCoMat, &tongSoBuoi,
+                      &diemGiuaKy, &diemCuoiKy);
+        if (soTruong != 7) {
+            if (swscanf_s(dong, L"%99[^|]|%99[^|]|%99[^|]|%d|%d",
+                          ma, (unsigned)_countof(ma),
+                          ten, (unsigned)_countof(ten),
+                          lop, (unsigned)_countof(lop),
+                          &soBuoiCoMat, &tongSoBuoi) != 5) {
+                continue;
+            }
+            diemGiuaKy = 0;
+            diemCuoiKy = 0;
         }
         CatKhoangTrang(ma);
         CatKhoangTrang(ten);
@@ -161,6 +174,9 @@ void DocFile() {
         wcscpy_s(sv.maLop, lop);
         sv.soBuoiCoMat = soBuoiCoMat;
         sv.tongSoBuoi = tongSoBuoi;
+        sv.diemGiuaKy = diemGiuaKy;
+        sv.diemCuoiKy = diemCuoiKy;
+        sv.diemChuyenCan = 0;
         sv.diem = 0;
 
         ThemDac(&danhSachDac, &sv);
@@ -219,11 +235,11 @@ void DocFile() {
         for (int i = 0; i < danhSachDac.soLuong; i++) {
             SinhVien* sv = &danhSachDac.ds[i];
 
-            if (sv->tongSoBuoi > 0) {
-                sv->diem = (double)sv->soBuoiCoMat / (double)sv->tongSoBuoi * 10.0;
-            } else {
-                sv->diem = 0;
-            }
+            sv->diemChuyenCan = sv->tongSoBuoi > 0
+                ? (double)sv->soBuoiCoMat / (double)sv->tongSoBuoi * 10.0
+                : 0;
+            CapNhatDiemTongKet(sv);
+            DongBoLienKet(sv);
 
             ThemCay(&cayXepHang, sv);
         }
@@ -231,6 +247,7 @@ void DocFile() {
 
     // Nap lai bang sinh vien tren man hinh
     NapBangSinhVien();
+    NapBangDiemSo();
 
     // Nap lai bang diem danh tren man hinh
     for (int i = 0; i < lichSu.soLuong; i++) {
@@ -300,8 +317,8 @@ void XuatBaoCao() {
     // Duyet cay Order-Statistic Tree: Select(k) tra ve nguoi thu k
     // tu diem cao xuong thap, moi lan goi ton O(log n)
     fwprintf(f, L"------------------------------ BANG XEP HANG -------------------------------\n");
-    fwprintf(f, L"Hang | Ma SV      | Ho va ten                 | Lop    | Co mat | Tong buoi | Diem\n");
-    fwprintf(f, L"-----+------------+---------------------------+--------+--------+-----------+-----\n");
+    fwprintf(f, L"Hang | Ma SV      | Ho va ten                 | Lop    | Giua ky | Cuoi ky | Chuyen can | Tong ket\n");
+    fwprintf(f, L"-----+------------+---------------------------+--------+---------+---------+------------+----------\n");
 
     for (int hang = 1; hang <= cayXepHang.soLuong; hang++) {
         NutAVL* nut = Select(&cayXepHang, hang);
@@ -309,14 +326,15 @@ void XuatBaoCao() {
             break;
         }
 
-        fwprintf(f, L"%4d | %-10s | %-25s | %-6s | %6d | %9d | %4.2f\n",
+        fwprintf(f, L"%4d | %-10s | %-25s | %-6s | %7.2f | %7.2f | %10.2f | %8.2f\n",
                  hang, nut->sv.ma, nut->sv.hoTen, nut->sv.maLop,
-                 nut->sv.soBuoiCoMat, nut->sv.tongSoBuoi, nut->sv.diem);
+                 nut->sv.diemGiuaKy, nut->sv.diemCuoiKy,
+                 nut->sv.diemChuyenCan, nut->sv.diem);
     }
 
     fwprintf(f, L"\n================================================================================\n");
-    fwprintf(f, L"Cong thuc diem: so buoi co mat / tong so buoi cua lop * 10\n");
-    fwprintf(f, L"Ghi chu: Hang 1 la sinh vien co diem chuyen can cao nhat.\n");
+    fwprintf(f, L"Cong thuc tong ket: giua ky * 30%% + cuoi ky * 50%% + chuyen can * 20%%\n");
+    fwprintf(f, L"Ghi chu: Hang 1 la sinh vien co diem tong ket cao nhat.\n");
 
     fclose(f);
 

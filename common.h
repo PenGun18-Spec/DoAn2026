@@ -40,6 +40,11 @@ const int IDC_TOP_K_EDIT = 121;
 const int IDC_BTN_XEM_TOP_K = 122;
 const int IDC_BANG_XEP_HANG = 123;
 const int IDC_BTN_XUAT_BAO_CAO = 124;
+const int IDC_MA_NHAP_DIEM = 130;
+const int IDC_DIEM_GIUA_KY = 131;
+const int IDC_DIEM_CUOI_KY = 132;
+const int IDC_BTN_CAP_NHAT_DIEM = 133;
+const int IDC_BANG_DIEM_SO = 134;
 
 // ===== Bien toan cuc =====
 // hInst va gFont dinh nghia trong lib.cpp
@@ -48,11 +53,12 @@ extern HFONT gFont;
 
 // Cac cua so con, dinh nghia trong Main.cpp
 extern HWND cuaSo, tab;
-extern HWND trang[3];
+extern HWND trang[4];
 
 extern HWND maSinhVien, hoTen, maLop, bangSinhVien;
 extern HWND maDiemDanh, ngayHoc, coMat, bangDiemDanh;
 extern HWND topKEdit, bangXepHang;
+extern HWND maNhapDiem, diemGiuaKy, diemCuoiKy, bangDiemSo;
 
 // ===== Mot sinh vien =====
 struct SinhVien {
@@ -61,7 +67,10 @@ struct SinhVien {
     wchar_t maLop[MAX_CHU];     // lop
     int soBuoiCoMat;            // so buoi di hoc
     int tongSoBuoi;             // tong so buoi da diem danh
-    double diem;                // diem tong ket = ti le chuyen can * 10
+    double diemGiuaKy;          // diem giua ky (0..10)
+    double diemCuoiKy;          // diem cuoi ky (0..10)
+    double diemChuyenCan;       // diem chuyen can (0..10)
+    double diem;                // tong ket: giua ky 30%, cuoi ky 50%, chuyen can 20%
 };
 
 // ===== Cac ham dung chung =====
@@ -73,7 +82,8 @@ HWND TaoNhan(HWND cha, const wchar_t* chu, int x, int y, int rong);
 HWND TaoO(HWND cha, int id, int x, int y, int rong);
 HWND TaoNut(HWND cha, int id, const wchar_t* chu, int x, int y, int rong);
 HWND TaoBang(HWND cha, int id, const wchar_t* cot0, const wchar_t* cot1,
-             const wchar_t* cot2, const wchar_t* cot3, int y);
+             const wchar_t* cot2, const wchar_t* cot3, const wchar_t* cot4,
+             const wchar_t* cot5, const wchar_t* cot6, int y);
 
 void DocO(HWND o, wchar_t* ketQua);
 void DatChuoi(HWND o, const wchar_t* chu);
@@ -96,6 +106,10 @@ void ThemSinhVien();
 void XoaSinhVien();
 void SuaSinhVien();
 void LuuDiemDanh();
+void CapNhatDiem();
+void NapBangDiemSo();
+void CapNhatDiemTongKet(SinhVien* sv);
+void DongBoLienKet(const SinhVien* sv);
 void XemXepHang();
 
 // ===== fileio.cpp: luu doc file =====
