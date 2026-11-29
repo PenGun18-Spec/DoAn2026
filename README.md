@@ -26,6 +26,17 @@ Day la **khung giao dien WinForms duoc viet lai bang C++ thuan + Win32 API** (kh
 MSBuild DA030.vcxproj /p:Configuration=Debug /p:Platform=x64
 ```
 
+## Dang nhap va cap tai khoan
+
+- Quan tri vien dang nhap bang tai khoan `admin` va mat khau demo `123456`, sau do chon `Cap tai khoan`.
+- Nguoi dung khong the tu dang ky; thao tac cap tai khoan yeu cau xac thuc quan tri vien.
+- Ten dang nhap quan tri demo va mat khau hien duoc dat trong `account.cpp`; doi mat khau truoc khi phan phoi ban chay that.
+- Ten dang nhap dai 3-32 ky tu, chi gom chu Latin khong dau, so, dau cham, gach ngang hoac gach duoi.
+- Mat khau toi thieu 8 ky tu va can nhap xac nhan.
+- Tai khoan duoc luu trong `taikhoan.txt` cung thu muc voi file `.exe`; mat khau duoc luu dang PBKDF2-HMAC-SHA256 voi salt rieng, khong luu van ban thuong.
+- File `taikhoan.txt` la du lieu rieng tren may, khong nen commit len Git.
+- Day la xac thuc phuc vu demo desktop, khong thay the he thong bao mat cho san pham trien khai that.
+
 ## Lam lan luot
 
 1. `ThemSinhVien`: doc ba o nhap bang `LayChuoi` va them mot hang vao `bangSinhVien` bang `ThemDong`; du lieu luu trong `gDanhSachSinhVien` (xem khoi `namespace` dau `setting.cpp`).
@@ -33,4 +44,4 @@ MSBuild DA030.vcxproj /p:Configuration=Debug /p:Platform=x64
 3. `XemXepHang`: thong nhat cach tinh diem voi nhom, sau do cai cay AVL va Order-Statistic Tree de co `Rank(x)` va `Select(k)`; doc K bang `LayChuoi` tren `g.topKEdit`.
 4. Bo sung luu/mo file va xuat bao cao sau khi ba phan tren chay dung.
 
-Luu y: day la giao dien thuc hanh, **chua phai do an hoan chinh**. Giu ca bon file nguon (`Main.cpp`, `lib.cpp`, `setting.cpp`, `common.h`) va `DA030.vcxproj` trong cung thu muc. Ban C++/CLI cu duoc giu lai o `Main.cli.cpp.bak` de doi chieu.
+Luu y: day la giao dien thuc hanh, **chua phai do an hoan chinh**. Giu cac file nguon va `DA030.vcxproj` trong cung thu muc.

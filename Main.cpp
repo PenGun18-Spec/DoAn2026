@@ -1,6 +1,7 @@
 // DA-030: giao dien
 
 #include "common.h"
+#include "login.h"
 
 // ===== Cac cua so con =====
 HWND cuaSo = NULL;
@@ -272,6 +273,12 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
 
     KhoiTaoThuVien();
     gFont = TaoFont();
+
+    if (!HienDangNhap(hInstance)) {
+        if (gFont) DeleteObject(gFont);
+        return 0;
+    }
+
     KhoiTaoDuLieu();
     DangKyLop();
 
