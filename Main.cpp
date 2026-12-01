@@ -1,18 +1,19 @@
 // DA-030: giao dien
 
-#include "common.h"
-#include "login.h"
+#include "functions.h"
 
 // ===== Cac cua so con =====
 HWND cuaSo = NULL;
 HWND tab = NULL;
-HWND trang[4] = {NULL, NULL, NULL, NULL};
+HWND trang[5] = {NULL, NULL, NULL, NULL, NULL};
 
 HWND maSinhVien = NULL, hoTen = NULL, maLop = NULL, bangSinhVien = NULL;
 HWND maDiemDanh = NULL, ngayHoc = NULL, coMat = NULL, bangDiemDanh = NULL;
 HWND topKEdit = NULL, bangXepHang = NULL;
 HWND maNhapDiem = NULL, diemGiuaKy = NULL, diemCuoiKy = NULL, bangDiemSo = NULL;
 HFONT gFontTieuDeTrang = NULL;
+HWND tenTaiKhoanMoi = NULL, matKhauMoi = NULL, xacNhanMatKhauMoi = NULL;
+bool gNguoiDungLaQuanTri = false;
 
 void TaoTieuDeTrang(HWND p, const wchar_t* tieuDe, const wchar_t* moTa) {
     HWND tieuDeControl = TaoNhan(p, tieuDe, 22, 16, 600);
@@ -121,6 +122,20 @@ void TaoTrangDiemSo(HWND p) {
     ListView_SetColumnWidth(bangDiemSo, 5, 145);
 }
 
+void TaoTrangQuanTri(HWND p) {
+    TaoTieuDeTrang(p, L"CẤP TÀI KHOẢN GIẢNG VIÊN",
+                   L"Chỉ quản trị viên mới có thể tạo tài khoản đăng nhập cho giảng viên.");
+    TaoNhan(p, L"Tên đăng nhập", 22, 96, 130);
+    tenTaiKhoanMoi = TaoO(p, IDC_TEN_TAI_KHOAN_MOI, 164, 92, 280);
+    TaoNhan(p, L"Mật khẩu (ít nhất 8 ký tự)", 22, 148, 210);
+    matKhauMoi = TaoO(p, IDC_MAT_KHAU_MOI, 240, 144, 280);
+    SendMessageW(matKhauMoi, EM_SETPASSWORDCHAR, L'*', 0);
+    TaoNhan(p, L"Xác nhận mật khẩu", 22, 200, 160);
+    xacNhanMatKhauMoi = TaoO(p, IDC_XAC_NHAN_MAT_KHAU_MOI, 190, 196, 280);
+    SendMessageW(xacNhanMatKhauMoi, EM_SETPASSWORDCHAR, L'*', 0);
+    TaoNut(p, IDC_BTN_TAO_TAI_KHOAN, L"Cấp tài khoản", 22, 248, 150);
+}
+
 // ===== Tao toan bo giao dien =====
 
 void TaoGiaoDien(HWND h) {
@@ -130,9 +145,9 @@ void TaoGiaoDien(HWND h) {
                           WS_CHILD | WS_VISIBLE | TCS_FOCUSNEVER | TCS_FIXEDWIDTH,
                           0, 0, 0, 0, h, (HMENU)(INT_PTR)IDC_TAB, hInst, NULL);
     DatFont(tab);
-    TabCtrl_SetItemSize(tab, 132, 34);
+    TabCtrl_SetItemSize(tab, 165, 34);
 
-    // Them ba tab
+    // Them cac tab chuc nang
     TCITEMW muc = {0};
     muc.mask = TCIF_TEXT;
 
@@ -147,10 +162,14 @@ void TaoGiaoDien(HWND h) {
 
     muc.pszText = (wchar_t*)L"Điểm số";
     TabCtrl_InsertItem(tab, 3, &muc);
+    if (gNguoiDungLaQuanTri) {
+        muc.pszText = (wchar_t*)L"Quản trị tài khoản";
+        TabCtrl_InsertItem(tab, 4, &muc);
+    }
 
-    // Tao ba trang con cua tab
+    const int soTrang = gNguoiDungLaQuanTri ? 5 : 4;
     // WS_EX_CONTROLPARENT de phim Tab chuyen duoc focus giua cac o nhap ben trong
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < soTrang; i++) {
         trang[i] = CreateWindowExW(WS_EX_CONTROLPARENT, L"DA030Trang", L"",
                                    WS_CHILD | (i == 0 ? WS_VISIBLE : 0),
                                    0, 0, 0, 0, tab, NULL, hInst, NULL);
@@ -162,6 +181,7 @@ void TaoGiaoDien(HWND h) {
     TaoTrangDiemDanh(trang[1]);
     TaoTrangXepHang(trang[2]);
     TaoTrangDiemSo(trang[3]);
+    if (gNguoiDungLaQuanTri) TaoTrangQuanTri(trang[4]);
 }
 
 // ===== Bo tri khi cua so doi kich thuoc =====
@@ -178,8 +198,8 @@ void BoTriCuaSo(HWND h) {
     int cao = vung.bottom - vung.top;
 
     // Ba trang con lap day vung trong
-    for (int i = 0; i < 4; i++) {
-        MoveWindow(trang[i], vung.left, vung.top, rong, cao, TRUE);
+    for (int i = 0; i < 5; i++) {
+        if (trang[i]) MoveWindow(trang[i], vung.left, vung.top, rong, cao, TRUE);
     }
 
     // Ba bang gian theo kich thuoc cua so
@@ -195,26 +215,11 @@ void BoTriCuaSo(HWND h) {
 // ===== An hien trang theo tab duoc chon =====
 
 void HienTrang(int chiSo) {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
+        if (!trang[i]) continue;
         if (i == chiSo) ShowWindow(trang[i], SW_SHOW);
         else ShowWindow(trang[i], SW_HIDE);
     }
-}
-
-// ===== Xu ly su kien =====
-
-void XuLyLenh(WORD id, WORD thongBao) {
-    if (thongBao != BN_CLICKED) return;
-
-    if (id == IDC_BTN_THEM_SV) ThemSinhVien();
-    else if (id == IDC_BTN_XOA_SV) XoaSinhVien();
-    else if (id == IDC_BTN_SUA_SV) SuaSinhVien();
-    else if (id == IDC_BTN_LUU_FILE) LuuFile();
-    else if (id == IDC_BTN_DOC_FILE) DocFile();
-    else if (id == IDC_BTN_XUAT_BAO_CAO) XuatBaoCao();
-    else if (id == IDC_BTN_LUU_DIEM_DANH) LuuDiemDanh();
-    else if (id == IDC_BTN_XEM_TOP_K) XemXepHang();
-    else if (id == IDC_BTN_CAP_NHAT_DIEM) CapNhatDiem();
 }
 
 // Xu ly su kien cua tung trang
@@ -245,7 +250,7 @@ LRESULT CALLBACK XuLyTrang(HWND h, UINT thongDiep, WPARAM wParam, LPARAM lParam)
 
     // Nut nam trong trang nen thong diep gui toi trang
     if (thongDiep == WM_COMMAND) {
-        XuLyLenh(LOWORD(wParam), HIWORD(wParam));
+        XuLyLenhNut(LOWORD(wParam), HIWORD(wParam));
         return 0;
     }
 
@@ -282,7 +287,7 @@ LRESULT CALLBACK XuLyCuaSo(HWND h, UINT thongDiep, WPARAM wParam, LPARAM lParam)
     }
 
     if (thongDiep == WM_COMMAND) {
-        XuLyLenh(LOWORD(wParam), HIWORD(wParam));
+        XuLyLenhNut(LOWORD(wParam), HIWORD(wParam));
         return 0;
     }
 
@@ -334,6 +339,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
         return 0;
     }
 
+    gNguoiDungLaQuanTri = DangNhapLaQuanTri();
     KhoiTaoDuLieu();
     DangKyLop();
 

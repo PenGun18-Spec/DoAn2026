@@ -121,10 +121,9 @@ void DatLoi(wchar_t* loi, size_t capacity, const wchar_t* text) {
 
 }  // namespace
 
-bool TaoTaiKhoan(const wchar_t* tenAdmin, const wchar_t* matKhauAdmin,
-                 const wchar_t* ten, const wchar_t* matKhau,
-                 const wchar_t* xacNhan, wchar_t* loi, size_t kichThuocLoi) {
-    if (!XacThucQuanTri(tenAdmin, matKhauAdmin)) {
+bool TaoTaiKhoanChoAdmin(const wchar_t* ten, const wchar_t* matKhau,
+                         const wchar_t* xacNhan, wchar_t* loi, size_t kichThuocLoi) {
+    if (!DangNhapLaQuanTri()) {
         DatLoi(loi, kichThuocLoi, L"Chỉ quản trị viên mới được cấp tài khoản.");
         return false;
     }

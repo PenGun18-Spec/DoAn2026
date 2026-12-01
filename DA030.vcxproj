@@ -32,6 +32,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="button_actions.cpp" />
     <ClCompile Include="cautruc.cpp" />
     <ClCompile Include="account.cpp" />
     <ClCompile Include="fileio.cpp" />
@@ -45,7 +46,9 @@
     <ClInclude Include="account.h" />
     <ClInclude Include="common.h" />
     <ClInclude Include="fileio.h" />
+    <ClInclude Include="functions.h" />
     <ClInclude Include="login.h" />
+    <ClInclude Include="models.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
