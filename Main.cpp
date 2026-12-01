@@ -14,6 +14,7 @@ HWND maNhapDiem = NULL, diemGiuaKy = NULL, diemCuoiKy = NULL, bangDiemSo = NULL;
 HFONT gFontTieuDeTrang = NULL;
 HWND tenTaiKhoanMoi = NULL, matKhauMoi = NULL, xacNhanMatKhauMoi = NULL;
 bool gNguoiDungLaQuanTri = false;
+bool gYeuCauDangXuat = false;
 
 void TaoTieuDeTrang(HWND p, const wchar_t* tieuDe, const wchar_t* moTa) {
     HWND tieuDeControl = TaoNhan(p, tieuDe, 22, 16, 600);
@@ -140,6 +141,7 @@ void TaoTrangQuanTri(HWND p) {
 
 void TaoGiaoDien(HWND h) {
     cuaSo = h;
+    for (int i = 0; i < 5; i++) trang[i] = NULL;
 
     tab = CreateWindowExW(0, WC_TABCONTROLW, L"",
                           WS_CHILD | WS_VISIBLE | TCS_FOCUSNEVER | TCS_FIXEDWIDTH,
@@ -260,6 +262,13 @@ LRESULT CALLBACK XuLyTrang(HWND h, UINT thongDiep, WPARAM wParam, LPARAM lParam)
 // Xu ly su kien cua cua so chinh
 LRESULT CALLBACK XuLyCuaSo(HWND h, UINT thongDiep, WPARAM wParam, LPARAM lParam) {
     if (thongDiep == WM_CREATE) {
+        HMENU menu = CreateMenu();
+        HMENU menuTaiKhoan = CreatePopupMenu();
+        if (menu && menuTaiKhoan) {
+            AppendMenuW(menuTaiKhoan, MF_STRING, IDC_MENU_DANG_XUAT, L"Đăng xuất");
+            AppendMenuW(menu, MF_POPUP, (UINT_PTR)menuTaiKhoan, L"Tài khoản");
+            SetMenu(h, menu);
+        }
         TaoGiaoDien(h);
         return 0;
     }
@@ -287,11 +296,24 @@ LRESULT CALLBACK XuLyCuaSo(HWND h, UINT thongDiep, WPARAM wParam, LPARAM lParam)
     }
 
     if (thongDiep == WM_COMMAND) {
+        if (LOWORD(wParam) == IDC_MENU_DANG_XUAT && HIWORD(wParam) == 0) {
+            if (HoiXacNhan(L"Bạn muốn đăng xuất và quay lại màn hình đăng nhập?")) {
+                gYeuCauDangXuat = true;
+                DestroyWindow(h);
+            }
+            return 0;
+        }
         XuLyLenhNut(LOWORD(wParam), HIWORD(wParam));
         return 0;
     }
 
     if (thongDiep == WM_DESTROY) {
+        HMENU menu = GetMenu(h);
+        if (menu) {
+            SetMenu(h, NULL);
+            DestroyMenu(menu);
+        }
+        cuaSo = NULL;
         PostQuitMessage(0);
         return 0;
     }
@@ -333,37 +355,48 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
                                    CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE,
                                    L"Segoe UI");
 
-    if (!HienDangNhap(hInstance)) {
-        if (gFont) DeleteObject(gFont);
-        if (gFontTieuDeTrang) DeleteObject(gFontTieuDeTrang);
-        return 0;
-    }
-
-    gNguoiDungLaQuanTri = DangNhapLaQuanTri();
-    KhoiTaoDuLieu();
     DangKyLop();
-
-    cuaSo = CreateWindowExW(0, L"DA030MainForm",
-                            L"DA-030 - Điểm danh và xếp hạng học tập",
-                            WS_OVERLAPPEDWINDOW,
-                            CW_USEDEFAULT, CW_USEDEFAULT, 1120, 760,
-                            NULL, NULL, hInst, NULL);
-    if (cuaSo == NULL) return 1;
-
-    CanGiuaCuaSo(cuaSo);
-    ShowWindow(cuaSo, nShowCmd);
-    UpdateWindow(cuaSo);
-
-    // Vong lap nhan thong diep
-    // IsDialogMessageW de phim Tab va Enter xu ly duoc trong cac o nhap
     MSG msg;
-    while (GetMessageW(&msg, NULL, 0, 0) > 0) {
-        if (IsDialogMessageW(cuaSo, &msg) == FALSE) {
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+    bool daKhoiTaoDuLieu = false;
+    int ketQua = 0;
+    while (true) {
+        if (!HienDangNhap(hInstance)) break;
+
+        gNguoiDungLaQuanTri = DangNhapLaQuanTri();
+        if (!daKhoiTaoDuLieu) {
+            KhoiTaoDuLieu();
+            daKhoiTaoDuLieu = true;
         }
+
+        gYeuCauDangXuat = false;
+        cuaSo = CreateWindowExW(0, L"DA030MainForm",
+                                L"DA-030 - Điểm danh và xếp hạng học tập",
+                                WS_OVERLAPPEDWINDOW,
+                                CW_USEDEFAULT, CW_USEDEFAULT, 1120, 760,
+                                NULL, NULL, hInst, NULL);
+        if (cuaSo == NULL) {
+            ketQua = 1;
+            break;
+        }
+
+        CanGiuaCuaSo(cuaSo);
+        ShowWindow(cuaSo, nShowCmd);
+        UpdateWindow(cuaSo);
+
+        while (GetMessageW(&msg, NULL, 0, 0) > 0) {
+            if (IsDialogMessageW(cuaSo, &msg) == FALSE) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        }
+        while (PeekMessageW(&msg, NULL, WM_QUIT, WM_QUIT, PM_REMOVE)) {}
+
+        gNguoiDungLaQuanTri = false;
+        DangXuat();
+        if (!gYeuCauDangXuat) break;
     }
+
     if (gFontTieuDeTrang) DeleteObject(gFontTieuDeTrang);
     if (gFont) DeleteObject(gFont);
-    return 0;
+    return ketQua;
 }

@@ -122,6 +122,10 @@ bool DangNhapLaQuanTri() {
     return gDangNhapQuanTri;
 }
 
+void DangXuat() {
+    gDangNhapQuanTri = false;
+}
+
 bool HienDangNhap(HINSTANCE hInstance) {
     gDangNhapThanhCong = false;
     gDangNhapQuanTri = false;
