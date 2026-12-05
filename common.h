@@ -49,6 +49,7 @@ const int IDC_XAC_NHAN_MAT_KHAU_MOI = 142;
 const int IDC_BTN_TAO_TAI_KHOAN = 143;
 const int IDC_MENU_DANG_XUAT = 150;
 const int IDC_BTN_DANG_XUAT = 151;
+const int IDC_LOAI_TAI_KHOAN_MOI = 152;
 
 // ===== Bien toan cuc =====
 // hInst va gFont dinh nghia trong lib.cpp
@@ -64,4 +65,5 @@ extern HWND maDiemDanh, ngayHoc, coMat, bangDiemDanh;
 extern HWND topKEdit, bangXepHang;
 extern HWND maNhapDiem, diemGiuaKy, diemCuoiKy, bangDiemSo;
 extern HWND tenTaiKhoanMoi, matKhauMoi, xacNhanMatKhauMoi;
-extern bool gNguoiDungLaQuanTri;
+extern HWND loaiTaiKhoanMoi;
+extern bool gNguoiDungLaQuanTri, gNguoiDungLaSinhVien;

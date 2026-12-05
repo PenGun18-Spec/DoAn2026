@@ -18,6 +18,7 @@ HWND gOPassword = NULL;
 HWND gNutChinh = NULL;
 bool gDangNhapThanhCong = false;
 bool gDangNhapQuanTri = false;
+bool gDangNhapSinhVien = false;
 HFONT gFontLogin = NULL;
 HFONT gFontTieuDeLogin = NULL;
 
@@ -38,9 +39,11 @@ void XuLyNutChinh() {
     GetWindowTextW(GetDlgItem(gCuaSoDangNhap, IDC_LOGIN_TEN), ten, 128);
     GetWindowTextW(GetDlgItem(gCuaSoDangNhap, IDC_LOGIN_MAT_KHAU), matKhau, 128);
 
-    if (XacThucTaiKhoan(ten, matKhau)) {
+    VaiTroTaiKhoan vaiTro = VaiTroTaiKhoan::GiangVien;
+    if (XacThucTaiKhoan(ten, matKhau, &vaiTro)) {
         gDangNhapThanhCong = true;
-        gDangNhapQuanTri = XacThucQuanTri(ten, matKhau);
+        gDangNhapQuanTri = vaiTro == VaiTroTaiKhoan::QuanTri;
+        gDangNhapSinhVien = vaiTro == VaiTroTaiKhoan::SinhVien;
         SecureZeroMemory(matKhau, sizeof(matKhau));
         DestroyWindow(gCuaSoDangNhap);
         return;
@@ -122,13 +125,19 @@ bool DangNhapLaQuanTri() {
     return gDangNhapQuanTri;
 }
 
+bool DangNhapLaSinhVien() {
+    return gDangNhapSinhVien;
+}
+
 void DangXuat() {
     gDangNhapQuanTri = false;
+    gDangNhapSinhVien = false;
 }
 
 bool HienDangNhap(HINSTANCE hInstance) {
     gDangNhapThanhCong = false;
     gDangNhapQuanTri = false;
+    gDangNhapSinhVien = false;
     gFontLogin = CreateFontW(17, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                              DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                              CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");

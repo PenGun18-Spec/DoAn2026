@@ -93,8 +93,11 @@ void XuatBaoCao();
 // Dang nhap va tai khoan
 bool HienDangNhap(HINSTANCE hInstance);
 bool DangNhapLaQuanTri();
+bool DangNhapLaSinhVien();
 void DangXuat();
 bool TaoTaiKhoanChoAdmin(const wchar_t* ten, const wchar_t* matKhau,
-                         const wchar_t* xacNhan, wchar_t* loi, size_t kichThuocLoi);
-bool XacThucTaiKhoan(const wchar_t* ten, const wchar_t* matKhau);
+                         const wchar_t* xacNhan, VaiTroTaiKhoan vaiTro,
+                         wchar_t* loi, size_t kichThuocLoi);
+bool XacThucTaiKhoan(const wchar_t* ten, const wchar_t* matKhau,
+                     VaiTroTaiKhoan* vaiTro);
 bool XacThucQuanTri(const wchar_t* ten, const wchar_t* matKhau);

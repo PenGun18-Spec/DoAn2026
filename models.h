@@ -3,6 +3,12 @@
 // Cac kieu du lieu cua ung dung
 const int MAX_CHU = 100;
 
+enum class VaiTroTaiKhoan {
+    QuanTri,
+    GiangVien,
+    SinhVien
+};
+
 struct SinhVien {
     wchar_t ma[MAX_CHU];
     wchar_t hoTen[MAX_CHU];

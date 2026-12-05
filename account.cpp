@@ -87,7 +87,8 @@ bool TaoHash(const wchar_t* matKhau, const unsigned char* salt,
     return status >= 0;
 }
 
-bool TimTaiKhoan(const wchar_t* ten, unsigned char* salt, unsigned char* hash) {
+bool TimTaiKhoan(const wchar_t* ten, unsigned char* salt, unsigned char* hash,
+                 VaiTroTaiKhoan* vaiTro) {
     FILE* f = NULL;
     std::wstring path = DuongDanFileTaiKhoan();
     if (_wfopen_s(&f, path.c_str(), L"r, ccs=UTF-8") != 0 || !f) return false;
@@ -102,10 +103,18 @@ bool TimTaiKhoan(const wchar_t* ten, unsigned char* salt, unsigned char* hash) {
         wchar_t* savedTen = wcstok_s(line, L"|", &ctx);
         wchar_t* savedSalt = wcstok_s(NULL, L"|", &ctx);
         wchar_t* savedHash = wcstok_s(NULL, L"|", &ctx);
+        wchar_t* savedRole = wcstok_s(NULL, L"|", &ctx);
         if (!savedTen || !savedSalt || !savedHash || wcscmp(savedTen, ten) != 0) continue;
 
         if (GiaiMaHex(savedSalt, salt, DO_DAI_SALT) &&
             GiaiMaHex(savedHash, hash, DO_DAI_HASH)) {
+            if (!savedRole || wcscmp(savedRole, L"giangvien") == 0) {
+                if (vaiTro) *vaiTro = VaiTroTaiKhoan::GiangVien;
+            } else if (wcscmp(savedRole, L"sinhvien") == 0) {
+                if (vaiTro) *vaiTro = VaiTroTaiKhoan::SinhVien;
+            } else {
+                continue;
+            }
             found = true;
             break;
         }
@@ -122,7 +131,8 @@ void DatLoi(wchar_t* loi, size_t capacity, const wchar_t* text) {
 }  // namespace
 
 bool TaoTaiKhoanChoAdmin(const wchar_t* ten, const wchar_t* matKhau,
-                         const wchar_t* xacNhan, wchar_t* loi, size_t kichThuocLoi) {
+                         const wchar_t* xacNhan, VaiTroTaiKhoan vaiTro,
+                         wchar_t* loi, size_t kichThuocLoi) {
     if (!DangNhapLaQuanTri()) {
         DatLoi(loi, kichThuocLoi, L"Chỉ quản trị viên mới được cấp tài khoản.");
         return false;
@@ -140,10 +150,15 @@ bool TaoTaiKhoanChoAdmin(const wchar_t* ten, const wchar_t* matKhau,
         DatLoi(loi, kichThuocLoi, L"Mật khẩu xác nhận không khớp.");
         return false;
     }
+    if (vaiTro != VaiTroTaiKhoan::GiangVien &&
+        vaiTro != VaiTroTaiKhoan::SinhVien) {
+        DatLoi(loi, kichThuocLoi, L"Loại tài khoản không hợp lệ.");
+        return false;
+    }
 
     unsigned char saltCu[DO_DAI_SALT] = {};
     unsigned char hashCu[DO_DAI_HASH] = {};
-    if (TimTaiKhoan(ten, saltCu, hashCu)) {
+    if (TimTaiKhoan(ten, saltCu, hashCu, NULL)) {
         DatLoi(loi, kichThuocLoi, L"Tên đăng nhập này đã được sử dụng.");
         return false;
     }
@@ -165,7 +180,10 @@ bool TaoTaiKhoanChoAdmin(const wchar_t* ten, const wchar_t* matKhau,
 
     std::wstring saltHex = MaHoaHex(salt, DO_DAI_SALT);
     std::wstring hashHex = MaHoaHex(hash, DO_DAI_HASH);
-    bool saved = fwprintf(f, L"%s|%s|%s\n", ten, saltHex.c_str(), hashHex.c_str()) > 0;
+    const wchar_t* roleText = vaiTro == VaiTroTaiKhoan::SinhVien
+                                  ? L"sinhvien" : L"giangvien";
+    bool saved = fwprintf(f, L"%s|%s|%s|%s\n", ten, saltHex.c_str(),
+                          hashHex.c_str(), roleText) > 0;
     if (fclose(f) != 0) saved = false;
     if (!saved) {
         DatLoi(loi, kichThuocLoi, L"Không ghi được tài khoản vào taikhoan.txt.");
@@ -176,18 +194,26 @@ bool TaoTaiKhoanChoAdmin(const wchar_t* ten, const wchar_t* matKhau,
     return true;
 }
 
-bool XacThucTaiKhoan(const wchar_t* ten, const wchar_t* matKhau) {
-    if (XacThucQuanTri(ten, matKhau)) return true;
+bool XacThucTaiKhoan(const wchar_t* ten, const wchar_t* matKhau,
+                     VaiTroTaiKhoan* vaiTro) {
+    if (XacThucQuanTri(ten, matKhau)) {
+        if (vaiTro) *vaiTro = VaiTroTaiKhoan::QuanTri;
+        return true;
+    }
     if (!TenHopLe(ten) || !matKhau || !matKhau[0]) return false;
 
     unsigned char salt[DO_DAI_SALT] = {};
     unsigned char expected[DO_DAI_HASH] = {};
     unsigned char actual[DO_DAI_HASH] = {};
-    if (!TimTaiKhoan(ten, salt, expected) || !TaoHash(matKhau, salt, actual)) return false;
+    VaiTroTaiKhoan role = VaiTroTaiKhoan::GiangVien;
+    if (!TimTaiKhoan(ten, salt, expected, &role) ||
+        !TaoHash(matKhau, salt, actual)) return false;
 
     unsigned char diff = 0;
     for (size_t i = 0; i < DO_DAI_HASH; ++i) diff |= expected[i] ^ actual[i];
-    return diff == 0;
+    if (diff != 0) return false;
+    if (vaiTro) *vaiTro = role;
+    return true;
 }
 
 bool XacThucQuanTri(const wchar_t* ten, const wchar_t* matKhau) {

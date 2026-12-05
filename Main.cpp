@@ -14,7 +14,9 @@ HWND topKEdit = NULL, bangXepHang = NULL;
 HWND maNhapDiem = NULL, diemGiuaKy = NULL, diemCuoiKy = NULL, bangDiemSo = NULL;
 HFONT gFontTieuDeTrang = NULL;
 HWND tenTaiKhoanMoi = NULL, matKhauMoi = NULL, xacNhanMatKhauMoi = NULL;
+HWND loaiTaiKhoanMoi = NULL;
 bool gNguoiDungLaQuanTri = false;
+bool gNguoiDungLaSinhVien = false;
 bool gYeuCauDangXuat = false;
 
 void TaoTieuDeTrang(HWND p, const wchar_t* tieuDe, const wchar_t* moTa) {
@@ -94,7 +96,7 @@ void TaoTrangXepHang(HWND p) {
     SendMessageW(nutTangGiam, UDM_SETBUDDY, (WPARAM)topKEdit, 0);
     SendMessageW(nutTangGiam, UDM_SETRANGE32, 1, 1000);
 
-    TaoNut(p, IDC_BTN_XEM_TOP_K, L"Cập nhật xếp hạng", 360, 82, 170);
+    TaoNut(p, IDC_BTN_XEM_TOP_K, L"Xem xếp hạng", 360, 82, 170);
 
     bangXepHang = TaoBang(p, IDC_BANG_XEP_HANG,
                            L"Hạng", L"Mã sinh viên", L"Họ tên", L"Chuyên cần",
@@ -125,17 +127,43 @@ void TaoTrangDiemSo(HWND p) {
 }
 
 void TaoTrangQuanTri(HWND p) {
-    TaoTieuDeTrang(p, L"CẤP TÀI KHOẢN GIẢNG VIÊN",
-                   L"Chỉ quản trị viên mới có thể tạo tài khoản đăng nhập cho giảng viên.");
+    TaoTieuDeTrang(p, L"CẤP TÀI KHOẢN",
+                   L"Chọn vai trò gi\u1EA3ng vi\u00EAn hoặc sinh viên cho tài khoản mới.");
     TaoNhan(p, L"Tên đăng nhập", 22, 96, 130);
     tenTaiKhoanMoi = TaoO(p, IDC_TEN_TAI_KHOAN_MOI, 164, 92, 280);
-    TaoNhan(p, L"Mật khẩu (ít nhất 8 ký tự)", 22, 148, 210);
-    matKhauMoi = TaoO(p, IDC_MAT_KHAU_MOI, 240, 144, 280);
+    TaoNhan(p, L"Loại tài khoản", 22, 148, 130);
+    loaiTaiKhoanMoi = CreateWindowExW(0, WC_COMBOBOXW, L"",
+                                      WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST,
+                                      164, 140, 280, 120, p,
+                                      (HMENU)(INT_PTR)IDC_LOAI_TAI_KHOAN_MOI, hInst, NULL);
+    SendMessageW(loaiTaiKhoanMoi, CB_ADDSTRING, 0, (LPARAM)L"Gi\u1EA3ng vi\u00EAn");
+    SendMessageW(loaiTaiKhoanMoi, CB_ADDSTRING, 0, (LPARAM)L"Sinh viên");
+    SendMessageW(loaiTaiKhoanMoi, CB_SETCURSEL, 0, 0);
+    TaoNhan(p, L"Mật khẩu (ít nhất 8 ký tự)", 22, 196, 210);
+    matKhauMoi = TaoO(p, IDC_MAT_KHAU_MOI, 240, 192, 280);
     SendMessageW(matKhauMoi, EM_SETPASSWORDCHAR, L'*', 0);
-    TaoNhan(p, L"Xác nhận mật khẩu", 22, 200, 160);
-    xacNhanMatKhauMoi = TaoO(p, IDC_XAC_NHAN_MAT_KHAU_MOI, 190, 196, 280);
+    TaoNhan(p, L"Xác nhận mật khẩu", 22, 248, 160);
+    xacNhanMatKhauMoi = TaoO(p, IDC_XAC_NHAN_MAT_KHAU_MOI, 190, 244, 280);
     SendMessageW(xacNhanMatKhauMoi, EM_SETPASSWORDCHAR, L'*', 0);
-    TaoNut(p, IDC_BTN_TAO_TAI_KHOAN, L"Cấp tài khoản", 22, 248, 150);
+    TaoNut(p, IDC_BTN_TAO_TAI_KHOAN, L"Cấp tài khoản", 22, 296, 150);
+}
+
+void AnThaoTacSinhVien() {
+    const int controls[] = {
+        IDC_MA_SV, IDC_HO_TEN, IDC_MA_LOP, IDC_BTN_THEM_SV,
+        IDC_BTN_XOA_SV, IDC_BTN_SUA_SV, IDC_BTN_LUU_FILE,
+        IDC_BTN_XUAT_BAO_CAO, IDC_MA_DIEM_DANH, IDC_NGAY_HOC,
+        IDC_CO_MAT, IDC_BTN_LUU_DIEM_DANH, IDC_MA_NHAP_DIEM,
+        IDC_DIEM_GIUA_KY, IDC_DIEM_CUOI_KY, IDC_BTN_CAP_NHAT_DIEM
+    };
+    HWND parentPages[] = {trang[0], trang[1], trang[3]};
+    for (HWND page : parentPages) {
+        if (!page) continue;
+        for (int id : controls) {
+            HWND control = GetDlgItem(page, id);
+            if (control) EnableWindow(control, FALSE);
+        }
+    }
 }
 
 // ===== Tao toan bo giao dien =====
@@ -187,6 +215,7 @@ void TaoGiaoDien(HWND h) {
     TaoTrangXepHang(trang[2]);
     TaoTrangDiemSo(trang[3]);
     if (gNguoiDungLaQuanTri) TaoTrangQuanTri(trang[4]);
+    if (gNguoiDungLaSinhVien) AnThaoTacSinhVien();
 }
 
 // ===== Bo tri khi cua so doi kich thuoc =====
@@ -369,6 +398,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
         if (!HienDangNhap(hInstance)) break;
 
         gNguoiDungLaQuanTri = DangNhapLaQuanTri();
+        gNguoiDungLaSinhVien = DangNhapLaSinhVien();
         if (!daKhoiTaoDuLieu) {
             KhoiTaoDuLieu();
             daKhoiTaoDuLieu = true;
@@ -390,7 +420,16 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
         UpdateWindow(cuaSo);
 
         while (GetMessageW(&msg, NULL, 0, 0) > 0) {
-            if (IsDialogMessageW(cuaSo, &msg) == FALSE) {
+            bool daXuLyThongDiep = false;
+            HWND controlDangChon = GetFocus();
+            for (int i = 0; i < 5; i++) {
+                if (trang[i] && controlDangChon &&
+                    IsChild(trang[i], controlDangChon)) {
+                    daXuLyThongDiep = IsDialogMessageW(trang[i], &msg) != FALSE;
+                    break;
+                }
+            }
+            if (!daXuLyThongDiep) {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
@@ -398,6 +437,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
         while (PeekMessageW(&msg, NULL, WM_QUIT, WM_QUIT, PM_REMOVE)) {}
 
         gNguoiDungLaQuanTri = false;
+        gNguoiDungLaSinhVien = false;
         DangXuat();
         if (!gYeuCauDangXuat) break;
     }
