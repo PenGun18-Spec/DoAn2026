@@ -48,6 +48,7 @@ const int IDC_MAT_KHAU_MOI = 141;
 const int IDC_XAC_NHAN_MAT_KHAU_MOI = 142;
 const int IDC_BTN_TAO_TAI_KHOAN = 143;
 const int IDC_MENU_DANG_XUAT = 150;
+const int IDC_BTN_DANG_XUAT = 151;
 
 // ===== Bien toan cuc =====
 // hInst va gFont dinh nghia trong lib.cpp

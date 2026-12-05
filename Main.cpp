@@ -5,6 +5,7 @@
 // ===== Cac cua so con =====
 HWND cuaSo = NULL;
 HWND tab = NULL;
+HWND nutDangXuat = NULL;
 HWND trang[5] = {NULL, NULL, NULL, NULL, NULL};
 
 HWND maSinhVien = NULL, hoTen = NULL, maLop = NULL, bangSinhVien = NULL;
@@ -143,6 +144,8 @@ void TaoGiaoDien(HWND h) {
     cuaSo = h;
     for (int i = 0; i < 5; i++) trang[i] = NULL;
 
+    nutDangXuat = TaoNut(h, IDC_BTN_DANG_XUAT, L"Đăng xuất", 0, 0, 100);
+
     tab = CreateWindowExW(0, WC_TABCONTROLW, L"",
                           WS_CHILD | WS_VISIBLE | TCS_FOCUSNEVER | TCS_FIXEDWIDTH,
                           0, 0, 0, 0, h, (HMENU)(INT_PTR)IDC_TAB, hInst, NULL);
@@ -191,10 +194,12 @@ void TaoGiaoDien(HWND h) {
 void BoTriCuaSo(HWND h) {
     RECT rc;
     GetClientRect(h, &rc);
-    MoveWindow(tab, 0, 0, rc.right, rc.bottom, TRUE);
+    MoveWindow(nutDangXuat, rc.right - 118, 8, 100, 30, TRUE);
+    MoveWindow(tab, 0, 44, rc.right, rc.bottom - 44, TRUE);
 
     // Vung ben trong tab (khong tinh hang tieu de tab)
-    RECT vung = rc;
+    RECT vung;
+    GetClientRect(tab, &vung);
     TabCtrl_AdjustRect(tab, FALSE, &vung);
     int rong = vung.right - vung.left;
     int cao = vung.bottom - vung.top;
@@ -296,7 +301,8 @@ LRESULT CALLBACK XuLyCuaSo(HWND h, UINT thongDiep, WPARAM wParam, LPARAM lParam)
     }
 
     if (thongDiep == WM_COMMAND) {
-        if (LOWORD(wParam) == IDC_MENU_DANG_XUAT && HIWORD(wParam) == 0) {
+        if ((LOWORD(wParam) == IDC_MENU_DANG_XUAT && HIWORD(wParam) == 0) ||
+            (LOWORD(wParam) == IDC_BTN_DANG_XUAT && HIWORD(wParam) == BN_CLICKED)) {
             if (HoiXacNhan(L"Bạn muốn đăng xuất và quay lại màn hình đăng nhập?")) {
                 gYeuCauDangXuat = true;
                 DestroyWindow(h);
