@@ -1,7 +1,8 @@
 // DA-030: giao dien
 
 #include "functions.h"
-
+#include "CayAVL.h"
+extern CayAVL caySinhVien;
 // ===== Cac cua so con =====
 HWND cuaSo = NULL;
 HWND tab = NULL;
@@ -380,7 +381,8 @@ void DangKyLop() {
 
 // ===== Ham main =====
 
-int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
+int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
+    _In_ PWSTR lpCmdLine, _In_ int nShowCmd) {
     hInst = hInstance;
 
     KhoiTaoThuVien();
@@ -444,5 +446,6 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nShowCmd) {
 
     if (gFontTieuDeTrang) DeleteObject(gFontTieuDeTrang);
     if (gFont) DeleteObject(gFont);
+    giaiPhongCayAVL(caySinhVien);
     return ketQua;
 }

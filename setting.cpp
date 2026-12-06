@@ -6,11 +6,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <wchar.h>
+#include "SinhVien.h"
+#include"CayAVL.h"
 
 // Ba cau truc du lieu cua chuong trinh
 DanhSachDac danhSachDac;        // mang tinh
 DanhSachLienKet danhSachLienKet; // danh sach lien ket
 CayAVL cayXepHang;              // cay AVL + Order-Statistic Tree
+CayAVL caySinhVien;
 LichSuDiemDanh lichSu;          // lich su cac lan diem danh
 
 // Dong bo ban ghi trong danh sach lien ket voi ban ghi chinh trong mang.
@@ -27,6 +30,7 @@ void DongBoLienKet(const SinhVien* sv) {
 
 // Khoi tao ba cau truc, goi mot lan luc bat dau chuong trinh
 void KhoiTaoDuLieu() {
+    khoiTaoCayAVL(caySinhVien);
     KhoiTaoDanhSachDac(&danhSachDac);
     KhoiTaoDanhSachLienKet(&danhSachLienKet);
     KhoiTaoCay(&cayXepHang);
@@ -35,7 +39,35 @@ void KhoiTaoDuLieu() {
 
 // Chuc nang se duoc bo sung khi tich hop AVL.
 void ThemSinhVien() {
-    // Cho tich hop xu ly them sinh vien bang cay AVL.
+    wchar_t ma[MAX_CHU];
+    wchar_t ten[MAX_CHU];
+    wchar_t lop[MAX_CHU];
+
+    DocO(maSinhVien, ma);
+    DocO(hoTen, ten);
+    DocO(maLop, lop);
+
+    if (wcslen(ma) == 0 || wcslen(ten) == 0 || wcslen(lop) == 0) {
+        CanhBao(L"Vui lòng nhập đầy đủ Mã SV, Họ tên, Mã lớp.");
+        return;
+    }
+
+    SinhVien sv;
+    khoiTaoSinhVien(sv, ma, ten, lop);
+
+    if (!themSinhVienAVL(caySinhVien, sv)) {
+        CanhBao(L"Mã sinh viên này đã tồn tại hoặc không hợp lệ.");
+        return;
+    }
+
+    ThemDong(bangSinhVien, sv.ma, sv.hoTen, sv.maLop, NULL);
+
+    DatChuoi(maSinhVien, L"");
+    DatChuoi(hoTen, L"");
+    DatChuoi(maLop, L"");
+    ChonO(maSinhVien);
+
+    ThongBao(L"Đã thêm sinh viên.");
 }
 
 // Tinh lai diem cho tat ca sinh vien con lai

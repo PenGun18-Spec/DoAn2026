@@ -48,6 +48,7 @@
     <ClCompile Include="button_actions.cpp" />
     <ClCompile Include="cautruc.cpp" />
     <ClCompile Include="account.cpp" />
+    <ClCompile Include="CayAVL.cpp" />
     <ClCompile Include="fileio.cpp" />
     <ClCompile Include="lib.cpp" />
     <ClCompile Include="login.cpp" />
@@ -58,6 +59,7 @@
   <ItemGroup>
     <ClInclude Include="cautruc.h" />
     <ClInclude Include="account.h" />
+    <ClInclude Include="CayAVL.h" />
     <ClInclude Include="common.h" />
     <ClInclude Include="fileio.h" />
     <ClInclude Include="functions.h" />
