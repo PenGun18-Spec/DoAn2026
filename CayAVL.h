@@ -1,0 +1,38 @@
+#pragma once
+#include <cwchar>
+#include "cautruc.h"
+
+
+// Khoi tao cay AVL ve trang thai rong (`goc = nullptr`, `soLuong = 0`)
+void khoiTaoCayAVL(CayAVL& cay);
+
+// Cap phat va khoi tao 1 nut AVL moi luu gia tri `sv` (`chieuCao = 1`, `size = 1`)
+NutAVL* taoNutAVL(const SinhVien& sv);
+
+// Lay chieu cao an toan cua nut (nut rong tra ve 0)
+int chieuCaoAVL(const NutAVL* nut);
+
+// Lay kich thuoc cay con (`size`) an toan (nut rong tra ve 0)
+int kichThuocAVL(const NutAVL* nut);
+
+// Tinh he so can bang = chieuCao(trai) - chieuCao(phai)
+int canBangAVL(const NutAVL* nut);
+
+// Cap nhat lai `chieuCao` va `size` cho nut sau khi chen hoac xoay cay
+void capNhatThongTinNutAVL(NutAVL* nut);
+
+// Xoay don phai can bang nut khi lech trai (LL)
+NutAVL* xoayPhaiAVL(NutAVL* nut);
+
+// Xoay don trai can bang nut khi lech phai (RR)
+NutAVL* xoayTraiAVL(NutAVL* nut);
+
+// Chen de quy `sv` theo `ma` (`wcscmp`); cap nhat `daThem` neu them thanh cong
+NutAVL* chenNutAVL(NutAVL* goc, const SinhVien& sv, bool& daThem);
+
+// Ham them sinh vien vao `CayAVL` (kiem tra ma rong/trung ma, can bang, tang `soLuong`)
+bool themSinhVienAVL(CayAVL& cay, const SinhVien& sv);
+
+// Giai phong toan bo nut va dua `CayAVL` ve trang thai rong
+void giaiPhongNutAVL(NutAVL* goc);
+void giaiPhongCayAVL(CayAVL& cay);
