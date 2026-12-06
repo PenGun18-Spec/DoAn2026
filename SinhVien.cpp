@@ -1,77 +1,89 @@
-#include"SinhVien.h"
+#include "SinhVien.h"
 
-// Gan thong tin ban dau va cap nhat thong ke cho sinh vien
-void khoiTaoSinhVien(SinhVien& sv, const string& ma, const string& ten, double gk, double ck) {
-	sv.mssv = ma;
-	sv.hoTen = ten;
-	sv.diemGK = gk;
-	sv.diemCK = ck;
-	capNhatThongKeSV(sv);
-}
-
-// Them 1 buoi diem danh cho sinh vien, neu thanh cong thi cap nhat lai thong ke
-bool diemDanhSV(SinhVien& sv, int buoi, bool coMat) {
-	bool hopLe = themBuoi(sv.lichSu, buoi, coMat);
-	if (hopLe) {
-		capNhatThongKeSV(sv);
+// Sao chep chuoi `wchar_t` an toan va luon ket thuc bang ky tu null `L'\0'`.
+static void ganChuoiRongAnToan(wchar_t dich[MAX_CHU], const wchar_t* nguon) {
+	if (dich == nullptr) {
+		return;
 	}
-	return hopLe;
+	if (nguon == nullptr) {
+		dich[0] = L'\0';
+		return;
+	}
+	wcsncpy(dich, nguon, MAX_CHU - 1);
+	dich[MAX_CHU - 1] = L'\0';
 }
 
-// Sua trang thai co mat/vang cua 1 buoi da ton tai, neu thanh cong thi cap nhat lai thong ke
-bool suaDiemDanhSV(SinhVien& sv, int buoi, bool coMatMoi) {
-	bool daCapNhat = capNhatBuoi(sv.lichSu, buoi, coMatMoi);
-	if (daCapNhat) {
-		capNhatThongKeSV(sv);
+// Tinh lai `diemChuyenCan` (thang 10) va `diem` tong ket:
+// - Chuyen can (20%) + Giua ky (30%) + Cuoi ky (50%).
+// - Neu `tongSoBuoi <= 0` thi `diemChuyenCan = 0.0` de tranh chia cho 0.
+void tinhLaiDiemSinhVien(SinhVien& sv) {
+	if (sv.tongSoBuoi > 0) {
+		if (sv.soBuoiCoMat < 0) {
+			sv.soBuoiCoMat = 0;
+		}
+		if (sv.soBuoiCoMat > sv.tongSoBuoi) {
+			sv.soBuoiCoMat = sv.tongSoBuoi;
+		}
+		sv.diemChuyenCan = ((double)sv.soBuoiCoMat * 10.0) / (double)sv.tongSoBuoi;
 	}
-	return daCapNhat;
+	else {
+		sv.diemChuyenCan = 0.0;
+	}
+
+	sv.diem = sv.diemChuyenCan * 0.2 + sv.diemGiuaKy * 0.3 + sv.diemCuoiKy * 0.5;
 }
 
-// Quy doi ty le chuyen can (%) sang thang diem 10
-double tinhDiemChuyenCan(const SinhVien& sv) {
-	return tinhPhanTram(sv.lichSu) / 10.0;
-}
-// Tinh diem tong ket dua tren chuyen can (20%), giua ky (30%), cuoi ky (50%)
-double tinhDiemTongKet(const SinhVien& sv) {
-	double cc = tinhDiemChuyenCan(sv);
-	return cc * 0.2 + sv.diemGK * 0.3 + sv.diemCK * 0.5;
-}
-
-// Dong bo so buoi co mat va diem tong ket theo du lieu hien tai cua sinh vien
-void capNhatThongKeSV(SinhVien& sv) {
-	sv.soBuoiCoMat = demSoCoMat(sv.lichSu);
-	sv.tongKet = tinhDiemTongKet(sv);
-}
-
-// Xep loai hoc luc theo diem tong ket
-string xepLoaiHocLuc(const SinhVien& sv) {
-	if (sv.tongKet >= 8.5) {
-		return "Gioi";
-	}
-	if (sv.tongKet >= 7.0) {
-		return "Kha";
-	}
-	if (sv.tongKet >= 5.5) {
-		return "Trung binh";
-	}
-	if (sv.tongKet >= 4.0) {
-		return "Yeu";
-	}
-	return "Kem";
+// Khoi tao day du cac truong cho `SinhVien` theo struct chung cua nhom
+// va dong bo ngay `diemChuyenCan` + `diem` sau khi khoi tao.
+void khoiTaoSinhVien(SinhVien& sv, const wchar_t* ma, const wchar_t* hoTen,
+	const wchar_t* maLop, double diemGiuaKy, double diemCuoiKy,
+	int soBuoiCoMat, int tongSoBuoi) {
+	ganChuoiRongAnToan(sv.ma, ma);
+	ganChuoiRongAnToan(sv.hoTen, hoTen);
+	ganChuoiRongAnToan(sv.maLop, maLop);
+	sv.soBuoiCoMat = soBuoiCoMat;
+	sv.tongSoBuoi = tongSoBuoi;
+	sv.diemGiuaKy = diemGiuaKy;
+	sv.diemCuoiKy = diemCuoiKy;
+	sv.diemChuyenCan = 0.0;
+	sv.diem = 0.0;
+	tinhLaiDiemSinhVien(sv);
 }
 
-// So sanh xep hang: tong ket cao hon dung truoc, bang diem thi mssv nho hon dung truoc
-bool dungTruoc(const SinhVien* a, const SinhVien* b) {
-	int tongKetA = (int)(a->tongKet * 100 + 0.5);
-	int tongKetB = (int)(b->tongKet * 100 + 0.5);
-	if (tongKetA != tongKetB) {
-		return tongKetA > tongKetB;
-	}
-	return a->mssv < b->mssv;
+// Cap nhat cac truong du lieu cua sinh vien (giu nguyen `sv.ma` khi sua tai cho)
+// roi tinh lai diem chuyen can va diem tong ket.
+void capNhatThongTinSinhVien(SinhVien& sv, const wchar_t* hoTen,
+	const wchar_t* maLop, double diemGiuaKy,
+	double diemCuoiKy, int soBuoiCoMat, int tongSoBuoi) {
+	ganChuoiRongAnToan(sv.hoTen, hoTen);
+	ganChuoiRongAnToan(sv.maLop, maLop);
+	sv.diemGiuaKy = diemGiuaKy;
+	sv.diemCuoiKy = diemCuoiKy;
+	sv.soBuoiCoMat = soBuoiCoMat;
+	sv.tongSoBuoi = tongSoBuoi;
+	tinhLaiDiemSinhVien(sv);
 }
-// Giai phong danh sach lien ket diem danh va reset cac gia tri thong ke
-void xoaDuLieuSV(SinhVien& sv) {
-	xoaTatCa(sv.lichSu);
+
+// So sanh 2 sinh vien theo diem tong ket (lam tron 2 chu so thap phan),
+// neu bang diem thi xet `ma` tang dan theo `wcscmp`.
+bool dungTruocSinhVien(const SinhVien& a, const SinhVien& b) {
+	int diemA = (int)(a.diem * 100.0 + 0.5);
+	int diemB = (int)(b.diem * 100.0 + 0.5);
+	if (diemA != diemB) {
+		return diemA > diemB;
+	}
+	return wcscmp(a.ma, b.ma) < 0;
+}
+
+// Dua cac truong trong `SinhVien` ve trang thai rong/0 an toan.
+void xoaDuLieuSinhVien(SinhVien& sv) {
+	sv.ma[0] = L'\0';
+	sv.hoTen[0] = L'\0';
+	sv.maLop[0] = L'\0';
 	sv.soBuoiCoMat = 0;
-	sv.tongKet = 0;
+	sv.tongSoBuoi = 0;
+	sv.diemGiuaKy = 0.0;
+	sv.diemCuoiKy = 0.0;
+	sv.diemChuyenCan = 0.0;
+	sv.diem = 0.0;
 }
