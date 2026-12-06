@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <wchar.h>
+#include <wctype.h>
 
 // Xoa khoang trang o dau/cuoi mot truong doc tu file bang.
 void CatKhoangTrang(wchar_t* chuoi) {
@@ -25,6 +26,42 @@ void CatKhoangTrang(wchar_t* chuoi) {
                          chuoi[doDai - 1] == L'\r' || chuoi[doDai - 1] == L'\n')) {
         chuoi[--doDai] = L'\0';
     }
+}
+
+int TachTruong(wchar_t* dong, wchar_t** truong, int sucChua) {
+    if (!dong || !truong || sucChua <= 0) return 0;
+
+    int soTruong = 0;
+    truong[soTruong++] = dong;
+    for (wchar_t* p = dong; *p; ++p) {
+        if (*p == L'|') {
+            *p = L'\0';
+            if (soTruong == sucChua) return 0;
+            truong[soTruong++] = p + 1;
+        }
+    }
+    for (int i = 0; i < soTruong; ++i) CatKhoangTrang(truong[i]);
+    return soTruong;
+}
+
+bool DocSoNguyen(const wchar_t* text, int* value) {
+    if (!text || !value || !*text) return false;
+    wchar_t* end = NULL;
+    long parsed = wcstol(text, &end, 10);
+    while (end && iswspace(*end)) ++end;
+    if (end == text || (end && *end) || parsed < 0 || parsed > 2147483647L) return false;
+    *value = (int)parsed;
+    return true;
+}
+
+bool DocSoThuc(const wchar_t* text, double* value) {
+    if (!text || !value || !*text) return false;
+    wchar_t* end = NULL;
+    double parsed = wcstod(text, &end);
+    while (end && iswspace(*end)) ++end;
+    if (end == text || (end && *end)) return false;
+    *value = parsed;
+    return true;
 }
 
 // Hai file du lieu nam cung thu muc voi file .exe
@@ -75,19 +112,15 @@ void LuuFile() {
         return;
     }
 
-    fwprintf(f, L"DANH SACH SINH VIEN - DA-030\n");
-    fwprintf(f, L"==========================================================================\n");
-    fwprintf(f, L"Ma SV        | Ho va ten                 | Ma lop | Co mat | Tong buoi | Giua ky | Cuoi ky\n");
-    fwprintf(f, L"-------------+---------------------------+--------+--------+-----------+---------+---------\n");
+    fwprintf(f, L"# DA-030 - Danh sach sinh vien\n");
+    fwprintf(f, L"# ma|hoTen|maLop|soBuoiCoMat|tongSoBuoi|diemGiuaKy|diemCuoiKy\n");
 
     for (NutLienKet* p = danhSachLienKet.dau; p != NULL; p = p->next) {
-        fwprintf(f, L"%-12s | %-25s | %-6s | %6d | %9d | %7.2f | %7.2f\n",
+        fwprintf(f, L"%s|%s|%s|%d|%d|%.2f|%.2f\n",
                  p->sv.ma, p->sv.hoTen, p->sv.maLop,
                  p->sv.soBuoiCoMat, p->sv.tongSoBuoi,
                  p->sv.diemGiuaKy, p->sv.diemCuoiKy);
     }
-    fwprintf(f, L"==========================================================================\n");
-    fwprintf(f, L"Diem tong ket = giua ky * 30%% + cuoi ky * 50%% + chuyen can * 20%%.\n");
     fclose(f);
 
     // --- Ghi lich su diem danh ---
@@ -97,18 +130,14 @@ void LuuFile() {
         return;
     }
 
-    fwprintf(f, L"LICH SU DIEM DANH - DA-030\n");
-    fwprintf(f, L"===============================================================\n");
-    fwprintf(f, L"Ma SV        | Ngay hoc   | Trang thai\n");
-    fwprintf(f, L"-------------+------------+-----------\n");
+    fwprintf(f, L"# DA-030 - Lich su diem danh\n");
+    fwprintf(f, L"# ma|ngay|thang|nam|coMat\n");
     for (int i = 0; i < lichSu.soLuong; i++) {
-        fwprintf(f, L"%-12s | %02d/%02d/%04d | %s\n",
+        fwprintf(f, L"%s|%d|%d|%d|%d\n",
                  lichSu.ds[i].ma,
                  lichSu.ds[i].ngay, lichSu.ds[i].thang, lichSu.ds[i].nam,
-                 lichSu.ds[i].coMat ? L"Co mat" : L"Vang");
+                 lichSu.ds[i].coMat);
     }
-    fwprintf(f, L"===============================================================\n");
-    fwprintf(f, L"Ghi chu: Co mat = da tham gia buoi hoc; Vang = khong tham gia.\n");
     fclose(f);
 
     ThongBao(L"Đã lưu dữ liệu vào file.");
@@ -136,42 +165,39 @@ void DocFile() {
     double diemGiuaKy;
     double diemCuoiKy;
 
-    // Doc ca dinh dang bang moi va dinh dang cu dang ma|ten|lop|coMat|tongBuoi.
+    // Chia truong truoc khi parse de chap nhan khoang trang quanh dau |.
     wchar_t dong[512];
     while (fgetws(dong, (int)_countof(dong), f) != NULL) {
         CatKhoangTrang(dong);
-        if (dong[0] == L'\0' || dong[0] == L'=' || dong[0] == L'-' ||
+        if (dong[0] == L'\0' || dong[0] == L'=' || dong[0] == L'-' || dong[0] == L'#' ||
             wcsncmp(dong, L"DANH SACH", 9) == 0 ||
             wcsncmp(dong, L"Ma SV", 5) == 0 ||
             wcsncmp(dong, L"Ghi chu:", 8) == 0) {
             continue;
         }
 
-        int soTruong = swscanf_s(dong, L"%99[^|]|%99[^|]|%99[^|]|%d|%d|%lf|%lf",
-                      ma, (unsigned)_countof(ma),
-                      ten, (unsigned)_countof(ten),
-                      lop, (unsigned)_countof(lop),
-                      &soBuoiCoMat, &tongSoBuoi,
-                      &diemGiuaKy, &diemCuoiKy);
-        if (soTruong != 7) {
-            if (swscanf_s(dong, L"%99[^|]|%99[^|]|%99[^|]|%d|%d",
-                          ma, (unsigned)_countof(ma),
-                          ten, (unsigned)_countof(ten),
-                          lop, (unsigned)_countof(lop),
-                          &soBuoiCoMat, &tongSoBuoi) != 5) {
-                continue;
-            }
+        wchar_t* truong[7] = {};
+        int soTruong = TachTruong(dong, truong, (int)_countof(truong));
+        if ((soTruong != 5 && soTruong != 7) ||
+            wcslen(truong[0]) >= _countof(ma) ||
+            wcslen(truong[1]) >= _countof(ten) ||
+            wcslen(truong[2]) >= _countof(lop) ||
+            !DocSoNguyen(truong[3], &soBuoiCoMat) ||
+            !DocSoNguyen(truong[4], &tongSoBuoi)) {
+            continue;
+        }
+        if (soTruong == 7) {
+            if (!DocSoThuc(truong[5], &diemGiuaKy) ||
+                !DocSoThuc(truong[6], &diemCuoiKy)) continue;
+        } else {
             diemGiuaKy = 0;
             diemCuoiKy = 0;
         }
-        CatKhoangTrang(ma);
-        CatKhoangTrang(ten);
-        CatKhoangTrang(lop);
 
         SinhVien sv;
-        wcscpy_s(sv.ma, ma);
-        wcscpy_s(sv.hoTen, ten);
-        wcscpy_s(sv.maLop, lop);
+        wcscpy_s(sv.ma, truong[0]);
+        wcscpy_s(sv.hoTen, truong[1]);
+        wcscpy_s(sv.maLop, truong[2]);
         sv.soBuoiCoMat = soBuoiCoMat;
         sv.tongSoBuoi = tongSoBuoi;
         sv.diemGiuaKy = diemGiuaKy;
@@ -188,41 +214,46 @@ void DocFile() {
     _wfopen_s(&f, TEN_FILE_DD, L"r, ccs=UTF-8");
 
     if (f != NULL) {
-        wchar_t maDD[MAX_CHU];
-        wchar_t trangThai[MAX_CHU];
         int ngay, thang, nam, coMat;
         wchar_t dongDD[512];
 
-        // Doc dinh dang moi: ma | dd/mm/yyyy | Co mat/Vang.
-        // Van ho tro dinh dang cu: ma|ngay|thang|nam|0/1.
+        // Ho tro ca du lieu dang ma|ngay|thang|nam|coMat va bang cu.
         while (fgetws(dongDD, (int)_countof(dongDD), f) != NULL) {
             CatKhoangTrang(dongDD);
-            if (dongDD[0] == L'\0' || dongDD[0] == L'=' || dongDD[0] == L'-' ||
+            if (dongDD[0] == L'\0' || dongDD[0] == L'=' || dongDD[0] == L'-' || dongDD[0] == L'#' ||
                 wcsncmp(dongDD, L"LICH SU", 7) == 0 ||
                 wcsncmp(dongDD, L"Ma SV", 5) == 0 ||
                 wcsncmp(dongDD, L"Ghi chu:", 8) == 0) {
                 continue;
             }
 
-            int soTruong = swscanf_s(dongDD, L"%99[^|]|%d/%d/%d|%99[^\\r\\n]",
-                                     maDD, (unsigned)_countof(maDD),
-                                     &ngay, &thang, &nam,
-                                     trangThai, (unsigned)_countof(trangThai));
+            wchar_t* truong[5] = {};
+            int soTruong = TachTruong(dongDD, truong, (int)_countof(truong));
             if (soTruong == 5) {
-                CatKhoangTrang(maDD);
-                CatKhoangTrang(trangThai);
-                coMat = (_wcsnicmp(trangThai, L"Co mat", 6) == 0) ? 1 : 0;
-                ThemBanGhi(&lichSu, maDD, ngay, thang, nam, coMat);
+                if (wcslen(truong[0]) >= MAX_CHU ||
+                    !DocSoNguyen(truong[1], &ngay) ||
+                    !DocSoNguyen(truong[2], &thang) ||
+                    !DocSoNguyen(truong[3], &nam) ||
+                    !DocSoNguyen(truong[4], &coMat)) continue;
+                if (ngay < 1 || ngay > 31 || thang < 1 || thang > 12 ||
+                    nam < 1 || (coMat != 0 && coMat != 1)) continue;
+                ThemBanGhi(&lichSu, truong[0], ngay, thang, nam, coMat);
                 continue;
             }
 
-            // Fallback cho file cu co 5 truong so nguyen.
-            if (swscanf_s(dongDD, L"%99[^|]|%d|%d|%d|%d",
-                          maDD, (unsigned)_countof(maDD),
-                          &ngay, &thang, &nam, &coMat) == 5) {
-                CatKhoangTrang(maDD);
-                ThemBanGhi(&lichSu, maDD, ngay, thang, nam, coMat);
+            if (soTruong != 3 || wcslen(truong[0]) >= MAX_CHU) continue;
+            if (swscanf_s(truong[1], L"%d/%d/%d", &ngay, &thang, &nam) != 3 ||
+                ngay < 1 || ngay > 31 || thang < 1 || thang > 12 || nam < 1) continue;
+
+            const wchar_t* status = truong[2];
+            if (_wcsicmp(status, L"Co mat") == 0 || _wcsicmp(status, L"Có mặt") == 0) {
+                coMat = 1;
+            } else if (_wcsicmp(status, L"Vang") == 0 || _wcsicmp(status, L"Vắng") == 0) {
+                coMat = 0;
+            } else {
+                continue;
             }
+            ThemBanGhi(&lichSu, truong[0], ngay, thang, nam, coMat);
         }
         fclose(f);
     }
