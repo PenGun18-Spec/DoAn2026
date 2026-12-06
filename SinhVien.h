@@ -1,6 +1,6 @@
 #pragma once
 #include <cwchar>
-#include "models.h" // Doi thanh ten file .h khai bao struct chung cua nhom
+#include "common.h" // Doi thanh ten file .h khai bao struct chung cua nhom
 
 // ============================================================================
 // File: SinhVien.h
