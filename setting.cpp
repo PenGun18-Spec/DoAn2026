@@ -209,9 +209,76 @@ void CapNhatDiem() {
     }
 
 // Chuc nang se duoc bo sung khi tich hop AVL.
-void SuaSinhVien() {
-    // Cho tich hop xu ly cap nhat sinh vien bang cay AVL.
-}
+ void SuaSinhVien() {
+     wchar_t maCu[MAX_CHU] = {};
+     wchar_t maMoi[MAX_CHU] = {};
+     wchar_t tenMoi[MAX_CHU] = {};
+     wchar_t lopMoi[MAX_CHU] = {};
+
+     DocO(maSinhVien, maMoi);
+     DocO(hoTen, tenMoi);
+     DocO(maLop, lopMoi);
+
+     int dongChon = (bangSinhVien != NULL) ? ListView_GetNextItem(bangSinhVien, -1, LVNI_SELECTED) : -1;
+     if (dongChon != -1) {
+         ListView_GetItemText(bangSinhVien, dongChon, 0, maCu, MAX_CHU);
+         // Neu chon dong tren bang nhung bo trong o Ma SV -> giu nguyen ma cu
+         if (wcslen(maMoi) == 0) {
+             wcsncpy_s(maMoi, MAX_CHU, maCu, _TRUNCATE);
+         }
+     }
+     else {
+         wcsncpy_s(maCu, MAX_CHU, maMoi, _TRUNCATE);
+     }
+
+     if (wcslen(maCu) == 0 || wcslen(maMoi) == 0 || wcslen(tenMoi) == 0 || wcslen(lopMoi) == 0) {
+         CanhBao(L"Nhập đầy đủ Mã SV, Họ tên, Mã lớp.");
+         return;
+     }
+
+     if (timNutAVL(caySinhVien.goc, maCu) == nullptr) {
+         CanhBao(L"Không tìm thấy sinh viên cần sửa trên cây AVL.");
+         return;
+     }
+
+     if (wcscmp(maCu, maMoi) != 0 && timNutAVL(caySinhVien.goc, maMoi) != nullptr) {
+         CanhBao(L"Mã sinh viên mới đã tồn tại, không thể sửa trùng.");
+         return;
+     }
+
+     if (!suaSinhVienAVL(caySinhVien, maCu, maMoi, tenMoi, lopMoi)) {
+         CanhBao(L"Cập nhật thông tin sinh viên thất bại.");
+         return;
+     }
+
+     if (bangSinhVien != NULL) {
+         int viTriDong = dongChon;
+         if (viTriDong == -1) {
+             int tongDong = ListView_GetItemCount(bangSinhVien);
+             for (int i = 0; i < tongDong; i++) {
+                 wchar_t maDong[MAX_CHU] = {};
+                 ListView_GetItemText(bangSinhVien, i, 0, maDong, MAX_CHU);
+                 if (wcscmp(maDong, maCu) == 0) {
+                     viTriDong = i;
+                     break;
+                 }
+             }
+         }
+
+         if (viTriDong != -1) {
+             ListView_SetItemText(bangSinhVien, viTriDong, 0, maMoi);
+             ListView_SetItemText(bangSinhVien, viTriDong, 1, tenMoi);
+             ListView_SetItemText(bangSinhVien, viTriDong, 2, lopMoi);
+         }
+     }
+
+     DatChuoi(maSinhVien, L"");
+     DatChuoi(hoTen, L"");
+     DatChuoi(maLop, L"");
+     ChonO(maSinhVien);
+
+     ThongBao(L"Đã cập nhật sinh viên.");
+ }
 
 // Luu mot lan diem danh
 void LuuDiemDanh() {
