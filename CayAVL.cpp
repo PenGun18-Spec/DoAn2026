@@ -141,6 +141,98 @@ bool themSinhVienAVL(CayAVL& cay, const SinhVien& sv) {
 	return daThem;
 }
 
+
+// Tim nut co gia tri `ma` nho nhat (di sang trai het muc).
+NutAVL* timNutNhoNhatAVL(NutAVL* nut) {
+	NutAVL* hienTai = nut;
+	while (hienTai != nullptr && hienTai->trai != nullptr) {
+		hienTai = hienTai->trai;
+	}
+	return hienTai;
+}
+
+// Cap nhat `chieuCao` + `size` va xu ly 4 truong hop mat can bang sau khi xoa.
+NutAVL* canBangSauXoaAVL(NutAVL* nut) {
+	if (nut == nullptr) {
+		return nullptr;
+	}
+
+	capNhatThongTinNutAVL(nut);
+	int canBang = canBangAVL(nut);
+
+	// Lech trai (LL hoac LR)
+	if (canBang > 1) {
+		if (canBangAVL(nut->trai) >= 0) {
+			return xoayPhaiAVL(nut);
+		}
+		nut->trai = xoayTraiAVL(nut->trai);
+		return xoayPhaiAVL(nut);
+	}
+
+	// Lech phai (RR hoac RL)
+	if (canBang < -1) {
+		if (canBangAVL(nut->phai) <= 0) {
+			return xoayTraiAVL(nut);
+		}
+		nut->phai = xoayPhaiAVL(nut->phai);
+		return xoayTraiAVL(nut);
+	}
+
+	return nut;
+}
+
+// Xoa nut co khoa `ma` (`wcscmp`) tren cay con:
+// - 0 con: giai phong va tra ve nullptr.
+// - 1 con: tra ve nut con thay the va giai phong nut hien tai.
+// - 2 con: lay nut nho nhat ben phai lam the mang, chep `sv` sang va xoa nut do.
+NutAVL* xoaNutAVL(NutAVL* goc, const wchar_t* ma, bool& daXoa) {
+	if (goc == nullptr) {
+		daXoa = false;
+		return nullptr;
+	}
+
+	int soSanh = wcscmp(ma, goc->sv.ma);
+	if (soSanh < 0) {
+		goc->trai = xoaNutAVL(goc->trai, ma, daXoa);
+	}
+	else if (soSanh > 0) {
+		goc->phai = xoaNutAVL(goc->phai, ma, daXoa);
+	}
+	else {
+		daXoa = true;
+
+		if (goc->trai == nullptr || goc->phai == nullptr) {
+			NutAVL* conThayThe = (goc->trai != nullptr) ? goc->trai : goc->phai;
+			delete goc;
+			return conThayThe;
+		}
+
+		NutAVL* nutTheMang = timNutNhoNhatAVL(goc->phai);
+		goc->sv = nutTheMang->sv;
+		bool daXoaTheMang = false;
+		goc->phai = xoaNutAVL(goc->phai, nutTheMang->sv.ma, daXoaTheMang);
+	}
+
+	if (!daXoa) {
+		return goc;
+	}
+
+	return canBangSauXoaAVL(goc);
+}
+
+// Ham chinh xoa sinh vien khoi `CayAVL` theo `ma` (`wcscmp`).
+bool xoaSinhVienAVL(CayAVL& cay, const wchar_t* ma) {
+	if (ma == nullptr || ma[0] == L'\0' || cay.goc == nullptr) {
+		return false;
+	}
+	bool daXoa = false;
+	cay.goc = xoaNutAVL(cay.goc, ma, daXoa);
+	if (daXoa && cay.soLuong > 0) {
+		cay.soLuong--;
+	}
+	return daXoa;
+}
+
 // Giai phong theo thu tu hau thu tu (trai -> phai -> goc).
 void giaiPhongNutAVL(NutAVL* goc) {
 	if (goc == nullptr) {
