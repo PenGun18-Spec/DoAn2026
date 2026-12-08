@@ -159,7 +159,7 @@ NutAVL* canBangSauXoaAVL(NutAVL* nut) {
 	capNhatThongTinNutAVL(nut);
 	int canBang = canBangAVL(nut);
 
-	// Nhanh trai cao hon nhanh phai
+	// Nhanh trai cao hon nhanh phai (LL hoac LR)
 	if (canBang > 1) {
 		if (canBangAVL(nut->trai) >= 0) {
 			return xoayPhaiAVL(nut);
@@ -170,7 +170,7 @@ NutAVL* canBangSauXoaAVL(NutAVL* nut) {
 		}
 	}
 
-	// Nhanh phai cao hon nhanh trai
+	// Nhanh phai cao hon nhanh trai (RR hoac RL)
 	if (canBang < -1) {
 		if (canBangAVL(nut->phai) <= 0) {
 			return xoayTraiAVL(nut);
