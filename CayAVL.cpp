@@ -141,8 +141,7 @@ bool themSinhVienAVL(CayAVL& cay, const SinhVien& sv) {
 	return daThem;
 }
 
-
-// Tim nut co gia tri `ma` nho nhat (di sang trai het muc).
+// Tim nut co `ma` nho nhat (di ve ben trai nhat) trong cay con.
 NutAVL* timNutNhoNhatAVL(NutAVL* nut) {
 	NutAVL* hienTai = nut;
 	while (hienTai != nullptr && hienTai->trai != nullptr) {
@@ -151,7 +150,7 @@ NutAVL* timNutNhoNhatAVL(NutAVL* nut) {
 	return hienTai;
 }
 
-// Cap nhat `chieuCao` + `size` va xu ly 4 truong hop mat can bang sau khi xoa.
+// Cap nhat `chieuCao` + `size` va can bang lai 1 nut sau khi xoa.
 NutAVL* canBangSauXoaAVL(NutAVL* nut) {
 	if (nut == nullptr) {
 		return nullptr;
@@ -160,31 +159,32 @@ NutAVL* canBangSauXoaAVL(NutAVL* nut) {
 	capNhatThongTinNutAVL(nut);
 	int canBang = canBangAVL(nut);
 
-	// Lech trai (LL hoac LR)
+	// Nhanh trai cao hon nhanh phai (LL hoac LR)
 	if (canBang > 1) {
 		if (canBangAVL(nut->trai) >= 0) {
 			return xoayPhaiAVL(nut);
 		}
-		nut->trai = xoayTraiAVL(nut->trai);
-		return xoayPhaiAVL(nut);
+		else {
+			nut->trai = xoayTraiAVL(nut->trai);
+			return xoayPhaiAVL(nut);
+		}
 	}
 
-	// Lech phai (RR hoac RL)
+	// Nhanh phai cao hon nhanh trai (RR hoac RL)
 	if (canBang < -1) {
 		if (canBangAVL(nut->phai) <= 0) {
 			return xoayTraiAVL(nut);
 		}
-		nut->phai = xoayPhaiAVL(nut->phai);
-		return xoayTraiAVL(nut);
+		else {
+			nut->phai = xoayPhaiAVL(nut->phai);
+			return xoayTraiAVL(nut);
+		}
 	}
 
 	return nut;
 }
 
-// Xoa nut co khoa `ma` (`wcscmp`) tren cay con:
-// - 0 con: giai phong va tra ve nullptr.
-// - 1 con: tra ve nut con thay the va giai phong nut hien tai.
-// - 2 con: lay nut nho nhat ben phai lam the mang, chep `sv` sang va xoa nut do.
+// Xoa de quy nut co `ma` (`wcscmp`), xu ly 0, 1 va 2 con.
 NutAVL* xoaNutAVL(NutAVL* goc, const wchar_t* ma, bool& daXoa) {
 	if (goc == nullptr) {
 		daXoa = false;
@@ -201,16 +201,18 @@ NutAVL* xoaNutAVL(NutAVL* goc, const wchar_t* ma, bool& daXoa) {
 	else {
 		daXoa = true;
 
+		// Truong hop 0 con hoac 1 con
 		if (goc->trai == nullptr || goc->phai == nullptr) {
 			NutAVL* conThayThe = (goc->trai != nullptr) ? goc->trai : goc->phai;
 			delete goc;
 			return conThayThe;
 		}
 
-		NutAVL* nutTheMang = timNutNhoNhatAVL(goc->phai);
-		goc->sv = nutTheMang->sv;
-		bool daXoaTheMang = false;
-		goc->phai = xoaNutAVL(goc->phai, nutTheMang->sv.ma, daXoaTheMang);
+		// Truong hop 2 con: lay nut nho nhat ben phai
+		NutAVL* keNhi = timNutNhoNhatAVL(goc->phai);
+		goc->sv = keNhi->sv;
+		bool daXoaKeNhi = false;
+		goc->phai = xoaNutAVL(goc->phai, keNhi->sv.ma, daXoaKeNhi);
 	}
 
 	if (!daXoa) {
@@ -222,9 +224,10 @@ NutAVL* xoaNutAVL(NutAVL* goc, const wchar_t* ma, bool& daXoa) {
 
 // Ham chinh xoa sinh vien khoi `CayAVL` theo `ma` (`wcscmp`).
 bool xoaSinhVienAVL(CayAVL& cay, const wchar_t* ma) {
-	if (ma == nullptr || ma[0] == L'\0' || cay.goc == nullptr) {
+	if (cay.goc == nullptr || ma == nullptr || ma[0] == L'\0') {
 		return false;
 	}
+
 	bool daXoa = false;
 	cay.goc = xoaNutAVL(cay.goc, ma, daXoa);
 	if (daXoa && cay.soLuong > 0) {
