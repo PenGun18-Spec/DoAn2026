@@ -175,9 +175,38 @@ void CapNhatDiem() {
 }
 
 // Chuc nang se duoc bo sung khi tich hop AVL.
-void XoaSinhVien() {
-    // Cho tich hop xu ly xoa sinh vien bang cay AVL.
-}
+ void XoaSinhVien() {
+        wchar_t ma[MAX_CHU];
+        DocO(maSinhVien, ma);
+
+        if (wcslen(ma) == 0) {
+            CanhBao(L"Vui lòng nhập Mã SV cần xóa.");
+            ChonO(maSinhVien);
+            return;
+        }
+
+        if (!xoaSinhVienAVL(caySinhVien, ma)) {
+            CanhBao(L"Không tìm thấy sinh viên có mã này.");
+            return;
+        }
+
+        // Xoa dong tuong ung tren bangSinhVien (neu ListView)
+        if (bangSinhVien != NULL) {
+            int tongDong = ListView_GetItemCount(bangSinhVien);
+            for (int i = 0; i < tongDong; i++) {
+                wchar_t maDong[MAX_CHU] = {};
+                ListView_GetItemText(bangSinhVien, i, 0, maDong, MAX_CHU);
+                if (wcscmp(maDong, ma) == 0) {
+                    ListView_DeleteItem(bangSinhVien, i);
+                    break;
+                }
+            }
+        }
+
+        DatChuoi(maSinhVien, L"");
+        ChonO(maSinhVien);
+        ThongBao(L"Đã xóa sinh viên.");
+    }
 
 // Chuc nang se duoc bo sung khi tich hop AVL.
 void SuaSinhVien() {
