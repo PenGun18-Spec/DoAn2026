@@ -45,6 +45,15 @@ NutAVL* xoaNutAVL(NutAVL* goc, const wchar_t* ma, bool& daXoa);
 // Ham xoa sinh vien khoi `CayAVL` theo `ma` (`wcscmp`), giam `soLuong` neu thanh cong
 bool xoaSinhVienAVL(CayAVL& cay, const wchar_t* ma);
 
+
+// Tim nut co khoa `ma` (`wcscmp`) tren cay AVL; tra ve `nullptr` neu khong thay
+NutAVL* timNutAVL(NutAVL* goc, const wchar_t* ma);
+
+// Sua sinh vien theo `maCu`:
+// - Neu `maMoi` khac `maCu` va da ton tai tren cay -> tra ve `false` (khong cho sua trung).
+// cap nha lai cay neu doi ma 
+bool suaSinhVienAVL(CayAVL& cay, const wchar_t* maCu, const wchar_t* maMoi, const wchar_t* tenMoi, const wchar_t* lopMoi);
+
 // Giai phong toan bo nut va dua `CayAVL` ve trang thai rong
 void giaiPhongNutAVL(NutAVL* goc);
 void giaiPhongCayAVL(CayAVL& cay);

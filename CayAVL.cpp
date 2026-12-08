@@ -236,6 +236,67 @@ bool xoaSinhVienAVL(CayAVL& cay, const wchar_t* ma) {
 	return daXoa;
 }
 
+
+
+
+// Tim nut co khoa `ma` (`wcscmp`) tren cay AVL.
+NutAVL* timNutAVL(NutAVL* goc, const wchar_t* ma) {
+	if (goc == nullptr || ma == nullptr || ma[0] == L'\0') {
+		return nullptr;
+	}
+	int soSanh = wcscmp(ma, goc->sv.ma);
+	if (soSanh < 0) {
+		return timNutAVL(goc->trai, ma);
+	}
+	if (soSanh > 0) {
+		return timNutAVL(goc->phai, ma);
+	}
+	return goc;
+}
+
+// Sua sinh vien theo `maCu`, cho phep doi `maMoi` nhung khong cho trung voi ma khac da co.
+bool suaSinhVienAVL(CayAVL& cay, const wchar_t* maCu, const wchar_t* maMoi, const wchar_t* tenMoi, const wchar_t* lopMoi) {
+	if (cay.goc == nullptr || maCu == nullptr || maCu[0] == L'\0' ||
+		maMoi == nullptr || maMoi[0] == L'\0' ||
+		tenMoi == nullptr || tenMoi[0] == L'\0' ||
+		lopMoi == nullptr || lopMoi[0] == L'\0') {
+		return false;
+	}
+
+	NutAVL* nutCu = timNutAVL(cay.goc, maCu);
+	if (nutCu == nullptr) {
+		return false;
+	}
+
+	// Truong hop 1: Giu nguyen ma SV -> cap nhat truc tiep ten va lop, giu nguyen diem/chuyen can
+	if (wcscmp(maCu, maMoi) == 0) {
+		wcsncpy_s(nutCu->sv.hoTen, MAX_CHU, tenMoi, _TRUNCATE);
+		wcsncpy_s(nutCu->sv.maLop, MAX_CHU, lopMoi, _TRUNCATE);
+		return true;
+	}
+
+	// Truong hop 2: Doi sang ma moi -> kiem tra trung ma da co tren cay
+	if (timNutAVL(cay.goc, maMoi) != nullptr) {
+		return false;
+	}
+
+	SinhVien svMoi = nutCu->sv;
+	wcsncpy_s(svMoi.ma, MAX_CHU, maMoi, _TRUNCATE);
+	wcsncpy_s(svMoi.hoTen, MAX_CHU, tenMoi, _TRUNCATE);
+	wcsncpy_s(svMoi.maLop, MAX_CHU, lopMoi, _TRUNCATE);
+
+	if (!xoaSinhVienAVL(cay, maCu)) {
+		return false;
+	}
+
+	if (!themSinhVienAVL(cay, svMoi)) {
+		themSinhVienAVL(cay, nutCu->sv);
+		return false;
+	}
+
+	return true;
+}
+
 // Giai phong theo thu tu hau thu tu (trai -> phai -> goc).
 void giaiPhongNutAVL(NutAVL* goc) {
 	if (goc == nullptr) {
