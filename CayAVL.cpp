@@ -141,6 +141,101 @@ bool themSinhVienAVL(CayAVL& cay, const SinhVien& sv) {
 	return daThem;
 }
 
+// Tim nut co `ma` nho nhat (di ve ben trai nhat) trong cay con.
+NutAVL* timNutNhoNhatAVL(NutAVL* nut) {
+	NutAVL* hienTai = nut;
+	while (hienTai != nullptr && hienTai->trai != nullptr) {
+		hienTai = hienTai->trai;
+	}
+	return hienTai;
+}
+
+// Cap nhat `chieuCao` + `size` va can bang lai 1 nut sau khi xoa.
+NutAVL* canBangSauXoaAVL(NutAVL* nut) {
+	if (nut == nullptr) {
+		return nullptr;
+	}
+
+	capNhatThongTinNutAVL(nut);
+	int canBang = canBangAVL(nut);
+
+	// Nhanh trai cao hon nhanh phai
+	if (canBang > 1) {
+		if (canBangAVL(nut->trai) >= 0) {
+			return xoayPhaiAVL(nut);
+		}
+		else {
+			nut->trai = xoayTraiAVL(nut->trai);
+			return xoayPhaiAVL(nut);
+		}
+	}
+
+	// Nhanh phai cao hon nhanh trai
+	if (canBang < -1) {
+		if (canBangAVL(nut->phai) <= 0) {
+			return xoayTraiAVL(nut);
+		}
+		else {
+			nut->phai = xoayPhaiAVL(nut->phai);
+			return xoayTraiAVL(nut);
+		}
+	}
+
+	return nut;
+}
+
+// Xoa de quy nut co `ma` (`wcscmp`), xu ly 0, 1 va 2 con.
+NutAVL* xoaNutAVL(NutAVL* goc, const wchar_t* ma, bool& daXoa) {
+	if (goc == nullptr) {
+		daXoa = false;
+		return nullptr;
+	}
+
+	int soSanh = wcscmp(ma, goc->sv.ma);
+	if (soSanh < 0) {
+		goc->trai = xoaNutAVL(goc->trai, ma, daXoa);
+	}
+	else if (soSanh > 0) {
+		goc->phai = xoaNutAVL(goc->phai, ma, daXoa);
+	}
+	else {
+		daXoa = true;
+
+		// Truong hop 0 con hoac 1 con
+		if (goc->trai == nullptr || goc->phai == nullptr) {
+			NutAVL* conThayThe = (goc->trai != nullptr) ? goc->trai : goc->phai;
+			delete goc;
+			return conThayThe;
+		}
+
+		// Truong hop 2 con: lay nut nho nhat ben phai
+		NutAVL* keNhi = timNutNhoNhatAVL(goc->phai);
+		goc->sv = keNhi->sv;
+		bool daXoaKeNhi = false;
+		goc->phai = xoaNutAVL(goc->phai, keNhi->sv.ma, daXoaKeNhi);
+	}
+
+	if (!daXoa) {
+		return goc;
+	}
+
+	return canBangSauXoaAVL(goc);
+}
+
+// Ham chinh xoa sinh vien khoi `CayAVL` theo `ma` (`wcscmp`).
+bool xoaSinhVienAVL(CayAVL& cay, const wchar_t* ma) {
+	if (cay.goc == nullptr || ma == nullptr || ma[0] == L'\0') {
+		return false;
+	}
+
+	bool daXoa = false;
+	cay.goc = xoaNutAVL(cay.goc, ma, daXoa);
+	if (daXoa && cay.soLuong > 0) {
+		cay.soLuong--;
+	}
+	return daXoa;
+}
+
 // Giai phong theo thu tu hau thu tu (trai -> phai -> goc).
 void giaiPhongNutAVL(NutAVL* goc) {
 	if (goc == nullptr) {
