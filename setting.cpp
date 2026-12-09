@@ -3,6 +3,7 @@
 #include "common.h"
 #include "cautruc.h"
 #include "CayAVL.h"
+#include "SinhVien.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <wchar.h>
