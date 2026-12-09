@@ -242,7 +242,7 @@ void DocFile() {
         SinhVien* sv = &danhSachDac.ds[i];
         themSinhVienAVL(caySinhVien, *sv);
         ThemLienKet(&danhSachLienKet, sv);
-        ThemCay(&cayXepHang, sv);
+        ThemCayTheoMa(&cayXepHang, &caySinhVien, sv);
     }
     TinhLaiDiemTatCa();
     NapBangSinhVien();

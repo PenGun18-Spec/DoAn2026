@@ -257,12 +257,37 @@ NutAVL* ChenNut(NutAVL* p, const SinhVien* sv) {
     return CanBang(p);
 }
 
+static NutAVL* TimNutTheoKhoa(NutAVL* p, const SinhVien* sv) {
+    while (p != NULL) {
+        int soSanh = SoSanh(sv, &p->sv);
+        if (soSanh == 0) return p;
+        p = soSanh < 0 ? p->trai : p->phai;
+    }
+    return NULL;
+}
+
+static NutAVL* TimNutTheoMa(NutAVL* p, const wchar_t* ma) {
+    while (p != NULL) {
+        int soSanh = wcscmp(ma, p->sv.ma);
+        if (soSanh == 0) return p;
+        p = soSanh < 0 ? p->trai : p->phai;
+    }
+    return NULL;
+}
+
 // Chen sinh vien vao cay, tra ve 1 neu chen duoc
 int ThemCay(CayAVL* c, const SinhVien* sv) {
-    if (TimCay(c, sv->ma) == 1) {
-        return 0;                       // da co sinh vien nay
-    }
+    if (TimCay(c, sv->ma) == 1) return 0;
 
+    c->goc = ChenNut(c->goc, sv);
+    c->soLuong++;
+    return 1;
+}
+
+int ThemCayTheoMa(CayAVL* c, const CayAVL* cayTheoMa, const SinhVien* sv) {
+    if (c == NULL || cayTheoMa == NULL || sv == NULL ||
+        TimNutTheoMa(cayTheoMa->goc, sv->ma) == NULL ||
+        TimNutTheoKhoa(c->goc, sv) != NULL) return 0;
     c->goc = ChenNut(c->goc, sv);
     c->soLuong++;
     return 1;
@@ -359,15 +384,24 @@ int XoaCay(CayAVL* c, const wchar_t* ma) {
     return daXoa;
 }
 
-// Cap nhat lai mot sinh vien trong cay khi diem thay doi.
-// Cay sap theo diem nen khong the sua truc tiep trong nut duoc,
-// phai xoa nut cu ra roi chen lai voi diem moi.
-// Tra ve 1 neu cap nhat duoc.
-int CapNhatCay(CayAVL* c, const SinhVien* sv) {
-    if (XoaCay(c, sv->ma) == 0) {
-        return 0;                       // khong tim thay sinh vien
-    }
-    return ThemCay(c, sv);
+int XoaCayTheoSinhVien(CayAVL* c, const SinhVien* sv) {
+    if (c == NULL || sv == NULL) return 0;
+    int daXoa = 0;
+    c->goc = XoaNut(c->goc, sv, &daXoa);
+    if (daXoa) c->soLuong--;
+    return daXoa;
+}
+
+// Uses the old score/ID key, keeping removal and reinsertion O(log n).
+int CapNhatCay(CayAVL* c, const SinhVien* svCu, const SinhVien* svMoi) {
+    if (XoaCayTheoSinhVien(c, svCu) == 0) return 0;
+    return ThemCay(c, svMoi);
+}
+
+int CapNhatCayTheoMa(CayAVL* c, const CayAVL* cayTheoMa,
+                     const SinhVien* svCu, const SinhVien* svMoi) {
+    if (XoaCayTheoSinhVien(c, svCu) == 0) return 0;
+    return ThemCayTheoMa(c, cayTheoMa, svMoi);
 }
 
 // Giai phong toan bo nut cua cay con
@@ -421,24 +455,21 @@ NutAVL* Select(CayAVL* c, int k) {
     return NULL;
 }
 
-// Tim hang cua mot muc diem: dem xem co bao nhieu nguoi dung truoc no
-// Hang 1 la diem cao nhat
-int Rank(CayAVL* c, double diem) {
-    int hang = 0;
+// Tie policy: equal scores are ordered by ascending student ID.
+int Rank(CayAVL* c, const SinhVien* sv) {
+    if (c == NULL || sv == NULL) return 0;
+    int hang = 1;
     NutAVL* p = c->goc;
 
     while (p != NULL) {
-        if (diem > p->sv.diem) {
-            // Diem can tim cao hon nut nay: chi can xet ben trai
+        int soSanh = SoSanh(sv, &p->sv);
+        if (soSanh < 0) {
             p = p->trai;
-        } else if (diem < p->sv.diem) {
-            // Diem can tim thap hon: ca cay con trai va nut nay dung truoc no
+        } else if (soSanh > 0) {
             hang = hang + LaySize(p->trai) + 1;
             p = p->phai;
         } else {
-            // Tim thay diem: cong them phan ben trai
-            hang = hang + LaySize(p->trai) + 1;
-            return hang;
+            return hang + LaySize(p->trai);
         }
     }
 

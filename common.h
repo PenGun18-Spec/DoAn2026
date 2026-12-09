@@ -38,6 +38,8 @@ const int IDC_TOP_K_EDIT = 121;
 const int IDC_BTN_XEM_TOP_K = 122;
 const int IDC_BANG_XEP_HANG = 123;
 const int IDC_BTN_XUAT_BAO_CAO = 124;
+const int IDC_MA_TRA_CUU_HANG = 125;
+const int IDC_BTN_TRA_CUU_HANG = 126;
 const int IDC_MA_NHAP_DIEM = 130;
 const int IDC_DIEM_GIUA_KY = 131;
 const int IDC_DIEM_CUOI_KY = 132;
@@ -62,7 +64,7 @@ extern HWND trang[5];
 
 extern HWND maSinhVien, hoTen, maLop, bangSinhVien;
 extern HWND maDiemDanh, ngayHoc, coMat, bangDiemDanh;
-extern HWND topKEdit, bangXepHang;
+extern HWND topKEdit, bangXepHang, maTraCuuHang;
 extern HWND maNhapDiem, diemGiuaKy, diemCuoiKy, bangDiemSo;
 extern HWND tenTaiKhoanMoi, matKhauMoi, xacNhanMatKhauMoi;
 extern HWND loaiTaiKhoanMoi;

@@ -76,7 +76,7 @@ void ThemSinhVien() {
     // Keep the attendance, grading and ranking structures synchronized.
     ThemDac(&danhSachDac, &sv);
     ThemLienKet(&danhSachLienKet, &sv);
-    ThemCay(&cayXepHang, &sv);
+    ThemCayTheoMa(&cayXepHang, &caySinhVien, &sv);
     ThemDong(bangSinhVien, sv.ma, sv.hoTen, sv.maLop, NULL);
     NapBangDiemSo();
 
@@ -94,6 +94,7 @@ void TinhLaiDiemTatCa() {
 
     for (int i = 0; i < danhSachDac.soLuong; i++) {
         SinhVien* sv = &danhSachDac.ds[i];
+        SinhVien svCu = *sv;
 
         sv->soBuoiCoMat = DemBuoiCoMatCuaSV(&lichSu, sv->ma);
         sv->tongSoBuoi = tongBuoi;
@@ -107,8 +108,8 @@ void TinhLaiDiemTatCa() {
 
         // Diem co the doi nen cap nhat lai trong cay xep hang
         // Neu sinh vien chua co trong cay (vua doc tu file) thi chen moi vao
-        if (CapNhatCay(&cayXepHang, sv) == 0) {
-            ThemCay(&cayXepHang, sv);
+        if (CapNhatCayTheoMa(&cayXepHang, &caySinhVien, &svCu, sv) == 0) {
+            ThemCayTheoMa(&cayXepHang, &caySinhVien, sv);
         }
     }
 }
@@ -178,11 +179,14 @@ void CapNhatDiem() {
     }
 
     SinhVien* sv = &danhSachDac.ds[viTri];
+    SinhVien svCu = *sv;
     sv->diemGiuaKy = giuaKy;
     sv->diemCuoiKy = cuoiKy;
     CapNhatDiemTongKet(sv);
     DongBoLienKet(sv);
-    CapNhatCay(&cayXepHang, sv);
+    if (CapNhatCayTheoMa(&cayXepHang, &caySinhVien, &svCu, sv) == 0) {
+        ThemCayTheoMa(&cayXepHang, &caySinhVien, sv);
+    }
     NapBangDiemSo();
     DatChuoi(maNhapDiem, L"");
     DatChuoi(diemGiuaKy, L"");
@@ -202,14 +206,17 @@ void CapNhatDiem() {
             return;
         }
 
-        if (!xoaSinhVienAVL(caySinhVien, ma)) {
+        NutAVL* nutSinhVien = timNutAVL(caySinhVien.goc, ma);
+        if (nutSinhVien == nullptr) {
             CanhBao(L"Không tìm thấy sinh viên có mã này.");
             return;
         }
+        SinhVien svXepHang = nutSinhVien->sv;
+        if (!xoaSinhVienAVL(caySinhVien, ma)) return;
 
         XoaDac(&danhSachDac, ma);
         XoaLienKet(&danhSachLienKet, ma);
-        XoaCay(&cayXepHang, ma);
+        XoaCayTheoSinhVien(&cayXepHang, &svXepHang);
         XoaBanGhiCuaSV(&lichSu, ma);
         TinhLaiDiemTatCa();
         NapBangDiemSo();
@@ -270,6 +277,7 @@ void CapNhatDiem() {
           CanhBao(L"Không tìm thấy hồ sơ sinh viên trong danh sách.");
           return;
       }
+      SinhVien svCu = danhSachDac.ds[viTriSinhVien];
 
      if (wcscmp(maCu, maMoi) != 0 && timNutAVL(caySinhVien.goc, maMoi) != nullptr) {
          CanhBao(L"Mã sinh viên mới đã tồn tại, không thể sửa trùng.");
@@ -292,11 +300,8 @@ void CapNhatDiem() {
            nutMoi->sv = svMoi;
            XoaLienKet(&danhSachLienKet, maCu);
            ThemLienKet(&danhSachLienKet, &svMoi);
-           if (wcscmp(maMoi, maCu) != 0) {
-               XoaCay(&cayXepHang, maCu);
-               ThemCay(&cayXepHang, &svMoi);
-           } else if (CapNhatCay(&cayXepHang, &svMoi) == 0) {
-               ThemCay(&cayXepHang, &svMoi);
+           if (CapNhatCayTheoMa(&cayXepHang, &caySinhVien, &svCu, &svMoi) == 0) {
+               ThemCayTheoMa(&cayXepHang, &caySinhVien, &svMoi);
            }
            for (int i = 0; i < lichSu.soLuong; ++i) {
               if (wcscmp(lichSu.ds[i].ma, maCu) == 0) {
@@ -458,5 +463,30 @@ void XemXepHang() {
     // Bao ket qua
     wchar_t thongBao[MAX_CHU];
     swprintf_s(thongBao, L"Đã hiển thị Top %d sinh viên.", k);
+    ThongBao(thongBao);
+}
+
+void TraCuuHangSinhVien() {
+    wchar_t ma[MAX_CHU] = {};
+    DocO(maTraCuuHang, ma);
+    if (ma[0] == L'\0') {
+        CanhBao(L"Nhập mã sinh viên cần tra hạng.");
+        return;
+    }
+
+    NutAVL* nutSinhVien = timNutAVL(caySinhVien.goc, ma);
+    if (nutSinhVien == nullptr) {
+        CanhBao(L"Không tìm thấy sinh viên có mã này.");
+        return;
+    }
+
+    int hang = Rank(&cayXepHang, &nutSinhVien->sv);
+    if (hang == 0) {
+        CanhBao(L"Chưa có thứ hạng cho sinh viên này.");
+        return;
+    }
+
+    wchar_t thongBao[256];
+    swprintf_s(thongBao, L"Sinh viên %ls đứng hạng %d.", ma, hang);
     ThongBao(thongBao);
 }

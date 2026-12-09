@@ -6,7 +6,7 @@ void XuLyLenhNut(WORD id, WORD thongBao) {
     if (thongBao != BN_CLICKED) return;
 
     if (gNguoiDungLaSinhVien && id != IDC_BTN_DOC_FILE &&
-        id != IDC_BTN_XEM_TOP_K) return;
+        id != IDC_BTN_XEM_TOP_K && id != IDC_BTN_TRA_CUU_HANG) return;
 
     if (id == IDC_BTN_THEM_SV) ThemSinhVien();
     else if (id == IDC_BTN_XOA_SV) XoaSinhVien();
@@ -16,6 +16,7 @@ void XuLyLenhNut(WORD id, WORD thongBao) {
     else if (id == IDC_BTN_XUAT_BAO_CAO) XuatBaoCao();
     else if (id == IDC_BTN_LUU_DIEM_DANH) LuuDiemDanh();
     else if (id == IDC_BTN_XEM_TOP_K) XemXepHang();
+    else if (id == IDC_BTN_TRA_CUU_HANG) TraCuuHangSinhVien();
     else if (id == IDC_BTN_CAP_NHAT_DIEM) CapNhatDiem();
     else if (id == IDC_BTN_TAO_TAI_KHOAN && gNguoiDungLaQuanTri) {
         wchar_t ten[128] = {};

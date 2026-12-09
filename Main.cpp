@@ -11,7 +11,7 @@ HWND trang[5] = {NULL, NULL, NULL, NULL, NULL};
 
 HWND maSinhVien = NULL, hoTen = NULL, maLop = NULL, bangSinhVien = NULL;
 HWND maDiemDanh = NULL, ngayHoc = NULL, coMat = NULL, bangDiemDanh = NULL;
-HWND topKEdit = NULL, bangXepHang = NULL;
+HWND topKEdit = NULL, bangXepHang = NULL, maTraCuuHang = NULL;
 HWND maNhapDiem = NULL, diemGiuaKy = NULL, diemCuoiKy = NULL, bangDiemSo = NULL;
 HFONT gFontTieuDeTrang = NULL;
 HWND tenTaiKhoanMoi = NULL, matKhauMoi = NULL, xacNhanMatKhauMoi = NULL;
@@ -80,7 +80,8 @@ void TaoTrangDiemDanh(HWND p) {
 
 // Trang Xep hang: o nhap K, nut tang giam, nut Xem, bang
 void TaoTrangXepHang(HWND p) {
-    TaoTieuDeTrang(p, L"XẾP HẠNG HỌC TẬP", L"Tổng hợp điểm chuyên cần và xem nhanh những sinh viên có kết quả cao.");
+    TaoTieuDeTrang(p, L"XẾP HẠNG HỌC TẬP",
+                   L"Xem Top K hoặc tra hạng theo mã; đồng điểm xếp theo mã sinh viên tăng dần.");
     TaoNhan(p, L"Số lượng sinh viên (K)", 22, 88, 190);
 
     topKEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1",
@@ -98,6 +99,9 @@ void TaoTrangXepHang(HWND p) {
     SendMessageW(nutTangGiam, UDM_SETRANGE32, 1, 1000);
 
     TaoNut(p, IDC_BTN_XEM_TOP_K, L"Xem xếp hạng", 360, 82, 170);
+    TaoNhan(p, L"Tra hạng MSSV", 550, 88, 100);
+    maTraCuuHang = TaoO(p, IDC_MA_TRA_CUU_HANG, 650, 84, 145);
+    TaoNut(p, IDC_BTN_TRA_CUU_HANG, L"Tra hạng", 810, 82, 120);
 
     bangXepHang = TaoBang(p, IDC_BANG_XEP_HANG,
                            L"Hạng", L"Mã sinh viên", L"Họ tên", L"Chuyên cần",

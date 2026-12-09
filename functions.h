@@ -38,6 +38,7 @@ extern CayAVL caySinhVien;
 void ThemSinhVien();
 void XoaSinhVien();
 void SuaSinhVien();
+void TraCuuHangSinhVien();
 void LuuDiemDanh();
 void CapNhatDiem();
 void NapBangDiemSo();
@@ -71,12 +72,16 @@ NutAVL* ChenNut(NutAVL* p, const SinhVien* sv);
 NutAVL* TimNut(NutAVL* p, const wchar_t* ma);
 NutAVL* NutNhoNhat(NutAVL* p);
 int ThemCay(CayAVL* c, const SinhVien* sv);
+int ThemCayTheoMa(CayAVL* c, const CayAVL* cayTheoMa, const SinhVien* sv);
 int TimCay(CayAVL* c, const wchar_t* ma);
 int XoaCay(CayAVL* c, const wchar_t* ma);
-int CapNhatCay(CayAVL* c, const SinhVien* sv);
+int XoaCayTheoSinhVien(CayAVL* c, const SinhVien* sv);
+int CapNhatCay(CayAVL* c, const SinhVien* svCu, const SinhVien* svMoi);
+int CapNhatCayTheoMa(CayAVL* c, const CayAVL* cayTheoMa,
+                     const SinhVien* svCu, const SinhVien* svMoi);
 void XoaToanBoCay(CayAVL* c);
 NutAVL* Select(CayAVL* c, int k);
-int Rank(CayAVL* c, double diem);
+int Rank(CayAVL* c, const SinhVien* sv);
 
 // Lich su diem danh
 void KhoiTaoLichSu(LichSuDiemDanh* l);
