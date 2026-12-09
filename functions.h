@@ -34,6 +34,7 @@ void CanGiuaCuaSo(HWND h);
 
 // Khoi tao va cac ham du lieu
 void KhoiTaoDuLieu();
+extern CayAVL caySinhVien;
 void ThemSinhVien();
 void XoaSinhVien();
 void SuaSinhVien();

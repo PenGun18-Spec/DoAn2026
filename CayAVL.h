@@ -32,6 +32,8 @@ NutAVL* chenNutAVL(NutAVL* goc, const SinhVien& sv, bool& daThem);
 
 // Ham them sinh vien vao `CayAVL` (kiem tra ma rong/trung ma, can bang, tang `soLuong`)
 bool themSinhVienAVL(CayAVL& cay, const SinhVien& sv);
+// Tim theo MSSV trong cay sap xep theo ma; tra ve nullptr neu khong tim thay.
+const SinhVien* timSinhVienAVL(const CayAVL& cay, const wchar_t* ma);
 
 // Tim nut co `ma` nho nhat trong cay con (dung khi xoa nut co 2 con)
 NutAVL* timNutNhoNhatAVL(NutAVL* nut);
@@ -54,6 +56,6 @@ NutAVL* timNutAVL(NutAVL* goc, const wchar_t* ma);
 // cap nha lai cay neu doi ma 
 bool suaSinhVienAVL(CayAVL& cay, const wchar_t* maCu, const wchar_t* maMoi, const wchar_t* tenMoi, const wchar_t* lopMoi);
 
-// Giai phong toan bo nut va dua `CayAVL` ve trang thai rong
+// Giai phong toan bo nut va dua `CayAVL` ve trang thai rong.
 void giaiPhongNutAVL(NutAVL* goc);
 void giaiPhongCayAVL(CayAVL& cay);

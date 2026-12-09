@@ -2,12 +2,10 @@
 
 #include "common.h"
 #include "cautruc.h"
-
+#include "CayAVL.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <wchar.h>
-#include "SinhVien.h"
-#include"CayAVL.h"
 
 // Ba cau truc du lieu cua chuong trinh
 DanhSachDac danhSachDac;        // mang tinh
@@ -37,18 +35,27 @@ void KhoiTaoDuLieu() {
     KhoiTaoLichSu(&lichSu);
 }
 
-// Chuc nang se duoc bo sung khi tich hop AVL.
 void ThemSinhVien() {
-    wchar_t ma[MAX_CHU];
-    wchar_t ten[MAX_CHU];
-    wchar_t lop[MAX_CHU];
+    wchar_t ma[MAX_CHU] = {};
+    wchar_t ten[MAX_CHU] = {};
+    wchar_t lop[MAX_CHU] = {};
 
     DocO(maSinhVien, ma);
     DocO(hoTen, ten);
     DocO(maLop, lop);
 
-    if (wcslen(ma) == 0 || wcslen(ten) == 0 || wcslen(lop) == 0) {
-        CanhBao(L"Vui lòng nhập đầy đủ Mã SV, Họ tên, Mã lớp.");
+    if (ma[0] == L'\0' || ten[0] == L'\0' || lop[0] == L'\0') {
+        CanhBao(L"Vui lòng nhập đầy đủ Mã SV, Họ tên và Mã lớp.");
+        return;
+    }
+
+    if (timNutAVL(caySinhVien.goc, ma) != NULL) {
+        CanhBao(L"Mã sinh viên này đã tồn tại.");
+        return;
+    }
+
+    if (danhSachDac.soLuong >= MAX_SINH_VIEN) {
+        CanhBao(L"Danh sách sinh viên đã đạt giới hạn hiện tại.");
         return;
     }
 
@@ -60,13 +67,17 @@ void ThemSinhVien() {
         return;
     }
 
+    // Keep the attendance, grading and ranking structures synchronized.
+    ThemDac(&danhSachDac, &sv);
+    ThemLienKet(&danhSachLienKet, &sv);
+    ThemCay(&cayXepHang, &sv);
     ThemDong(bangSinhVien, sv.ma, sv.hoTen, sv.maLop, NULL);
+    NapBangDiemSo();
 
     DatChuoi(maSinhVien, L"");
     DatChuoi(hoTen, L"");
     DatChuoi(maLop, L"");
     ChonO(maSinhVien);
-
     ThongBao(L"Đã thêm sinh viên.");
 }
 
@@ -190,6 +201,13 @@ void CapNhatDiem() {
             return;
         }
 
+        XoaDac(&danhSachDac, ma);
+        XoaLienKet(&danhSachLienKet, ma);
+        XoaCay(&cayXepHang, ma);
+        XoaBanGhiCuaSV(&lichSu, ma);
+        TinhLaiDiemTatCa();
+        NapBangDiemSo();
+
         // Xoa dong tuong ung tren bangSinhVien (neu ListView)
         if (bangSinhVien != NULL) {
             int tongDong = ListView_GetItemCount(bangSinhVien);
@@ -246,10 +264,28 @@ void CapNhatDiem() {
          return;
      }
 
-     if (!suaSinhVienAVL(caySinhVien, maCu, maMoi, tenMoi, lopMoi)) {
-         CanhBao(L"Cập nhật thông tin sinh viên thất bại.");
-         return;
-     }
+      if (!suaSinhVienAVL(caySinhVien, maCu, maMoi, tenMoi, lopMoi)) {
+          CanhBao(L"Cập nhật thông tin sinh viên thất bại.");
+          return;
+      }
+
+      int viTriSinhVien = TimDac(&danhSachDac, maCu);
+      NutAVL* nutMoi = timNutAVL(caySinhVien.goc, maMoi);
+      if (viTriSinhVien >= 0 && nutMoi != nullptr) {
+          SinhVien svMoi = nutMoi->sv;
+          danhSachDac.ds[viTriSinhVien] = svMoi;
+          XoaLienKet(&danhSachLienKet, maCu);
+          ThemLienKet(&danhSachLienKet, &svMoi);
+          XoaCay(&cayXepHang, maCu);
+          ThemCay(&cayXepHang, &svMoi);
+          for (int i = 0; i < lichSu.soLuong; ++i) {
+              if (wcscmp(lichSu.ds[i].ma, maCu) == 0) {
+                  wcsncpy_s(lichSu.ds[i].ma, MAX_CHU, maMoi, _TRUNCATE);
+              }
+          }
+          DongBoLienKet(&svMoi);
+          NapBangDiemSo();
+      }
 
      if (bangSinhVien != NULL) {
          int viTriDong = dongChon;

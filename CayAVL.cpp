@@ -280,7 +280,8 @@ bool suaSinhVienAVL(CayAVL& cay, const wchar_t* maCu, const wchar_t* maMoi, cons
 		return false;
 	}
 
-	SinhVien svMoi = nutCu->sv;
+	SinhVien svCu = nutCu->sv;
+	SinhVien svMoi = svCu;
 	wcsncpy_s(svMoi.ma, MAX_CHU, maMoi, _TRUNCATE);
 	wcsncpy_s(svMoi.hoTen, MAX_CHU, tenMoi, _TRUNCATE);
 	wcsncpy_s(svMoi.maLop, MAX_CHU, lopMoi, _TRUNCATE);
@@ -290,11 +291,28 @@ bool suaSinhVienAVL(CayAVL& cay, const wchar_t* maCu, const wchar_t* maMoi, cons
 	}
 
 	if (!themSinhVienAVL(cay, svMoi)) {
-		themSinhVienAVL(cay, nutCu->sv);
+		themSinhVienAVL(cay, svCu);
 		return false;
 	}
 
 	return true;
+}
+
+// Tim kiem nhi phan theo khoa MSSV, do cay duoc sap xep theo MSSV.
+const SinhVien* timSinhVienAVL(const CayAVL& cay, const wchar_t* ma) {
+	if (ma == nullptr || ma[0] == L'\0') {
+		return nullptr;
+	}
+
+	NutAVL* nut = cay.goc;
+	while (nut != nullptr) {
+		int soSanh = wcscmp(ma, nut->sv.ma);
+		if (soSanh == 0) {
+			return &nut->sv;
+		}
+		nut = soSanh < 0 ? nut->trai : nut->phai;
+	}
+	return nullptr;
 }
 
 // Giai phong theo thu tu hau thu tu (trai -> phai -> goc).
