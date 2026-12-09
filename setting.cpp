@@ -21,6 +21,11 @@ LichSuDiemDanh lichSu;          // lich su cac lan diem danh
 void DongBoLienKet(const SinhVien* sv) {
     if (sv == NULL) return;
 
+    NutAVL* nutAVL = timNutAVL(caySinhVien.goc, sv->ma);
+    if (nutAVL != NULL) {
+        nutAVL->sv = *sv;
+    }
+
     NutLienKet* nut = TimLienKet(&danhSachLienKet, sv->ma);
     if (nut != NULL) {
         nut->sv = *sv;
@@ -255,10 +260,16 @@ void CapNhatDiem() {
          return;
      }
 
-     if (timNutAVL(caySinhVien.goc, maCu) == nullptr) {
-         CanhBao(L"Không tìm thấy sinh viên cần sửa trên cây AVL.");
-         return;
-     }
+      if (timNutAVL(caySinhVien.goc, maCu) == nullptr) {
+          CanhBao(L"Không tìm thấy sinh viên cần sửa trên cây AVL.");
+          return;
+      }
+
+      int viTriSinhVien = TimDac(&danhSachDac, maCu);
+      if (viTriSinhVien < 0) {
+          CanhBao(L"Không tìm thấy hồ sơ sinh viên trong danh sách.");
+          return;
+      }
 
      if (wcscmp(maCu, maMoi) != 0 && timNutAVL(caySinhVien.goc, maMoi) != nullptr) {
          CanhBao(L"Mã sinh viên mới đã tồn tại, không thể sửa trùng.");
@@ -270,23 +281,31 @@ void CapNhatDiem() {
           return;
       }
 
-      int viTriSinhVien = TimDac(&danhSachDac, maCu);
-      NutAVL* nutMoi = timNutAVL(caySinhVien.goc, maMoi);
-      if (viTriSinhVien >= 0 && nutMoi != nullptr) {
-          SinhVien svMoi = nutMoi->sv;
-          danhSachDac.ds[viTriSinhVien] = svMoi;
-          XoaLienKet(&danhSachLienKet, maCu);
-          ThemLienKet(&danhSachLienKet, &svMoi);
-          XoaCay(&cayXepHang, maCu);
-          ThemCay(&cayXepHang, &svMoi);
-          for (int i = 0; i < lichSu.soLuong; ++i) {
+       NutAVL* nutMoi = timNutAVL(caySinhVien.goc, maMoi);
+       if (nutMoi != nullptr) {
+           // Keep the current grades and attendance; the ID AVL stores a separate copy.
+           SinhVien svMoi = danhSachDac.ds[viTriSinhVien];
+           wcsncpy_s(svMoi.ma, MAX_CHU, maMoi, _TRUNCATE);
+           wcsncpy_s(svMoi.hoTen, MAX_CHU, tenMoi, _TRUNCATE);
+           wcsncpy_s(svMoi.maLop, MAX_CHU, lopMoi, _TRUNCATE);
+           danhSachDac.ds[viTriSinhVien] = svMoi;
+           nutMoi->sv = svMoi;
+           XoaLienKet(&danhSachLienKet, maCu);
+           ThemLienKet(&danhSachLienKet, &svMoi);
+           if (wcscmp(maMoi, maCu) != 0) {
+               XoaCay(&cayXepHang, maCu);
+               ThemCay(&cayXepHang, &svMoi);
+           } else if (CapNhatCay(&cayXepHang, &svMoi) == 0) {
+               ThemCay(&cayXepHang, &svMoi);
+           }
+           for (int i = 0; i < lichSu.soLuong; ++i) {
               if (wcscmp(lichSu.ds[i].ma, maCu) == 0) {
                   wcsncpy_s(lichSu.ds[i].ma, MAX_CHU, maMoi, _TRUNCATE);
               }
           }
-          DongBoLienKet(&svMoi);
-          NapBangDiemSo();
-      }
+           TinhLaiDiemTatCa();
+           NapBangDiemSo();
+       }
 
      if (bangSinhVien != NULL) {
          int viTriDong = dongChon;

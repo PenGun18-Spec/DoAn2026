@@ -4,11 +4,13 @@
 #include "common.h"
 #include "cautruc.h"
 #include "fileio.h"
+#include "CayAVL.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <wchar.h>
 #include <wctype.h>
+#include <float.h>
 
 // Xoa khoang trang o dau/cuoi mot truong doc tu file bang.
 void CatKhoangTrang(wchar_t* chuoi) {
@@ -32,14 +34,23 @@ int TachTruong(wchar_t* dong, wchar_t** truong, int sucChua) {
     if (!dong || !truong || sucChua <= 0) return 0;
 
     int soTruong = 0;
-    truong[soTruong++] = dong;
-    for (wchar_t* p = dong; *p; ++p) {
-        if (*p == L'|') {
-            *p = L'\0';
+    wchar_t* doc = dong;
+    wchar_t* ghi = dong;
+    truong[soTruong++] = ghi;
+    while (*doc) {
+        if (*doc == L'\\' && doc[1] != L'\0') {
+            ++doc;
+            *ghi++ = *doc++;
+        } else if (*doc == L'|') {
+            ++doc;
+            *ghi++ = L'\0';
             if (soTruong == sucChua) return 0;
-            truong[soTruong++] = p + 1;
+            truong[soTruong++] = ghi;
+        } else {
+            *ghi++ = *doc++;
         }
     }
+    *ghi = L'\0';
     for (int i = 0; i < soTruong; ++i) CatKhoangTrang(truong[i]);
     return soTruong;
 }
@@ -73,6 +84,7 @@ const wchar_t* TEN_FILE_BC = L"baocao.txt";
 extern DanhSachDac danhSachDac;
 extern DanhSachLienKet danhSachLienKet;
 extern CayAVL cayXepHang;
+extern CayAVL caySinhVien;
 extern LichSuDiemDanh lichSu;
 
 // Tinh lai diem cho tat ca sinh vien (dinh nghia trong setting.cpp)
@@ -80,6 +92,7 @@ void TinhLaiDiemTatCa();
 
 // Xoa du lieu cu trong bo nho truoc khi nap du lieu moi tu file
 void XoaDuLieuCu() {
+    giaiPhongCayAVL(caySinhVien);
     KhoiTaoDanhSachDac(&danhSachDac);
     XoaToanBoLienKet(&danhSachLienKet);
     XoaToanBoCay(&cayXepHang);
@@ -99,12 +112,150 @@ void NapBangSinhVien() {
     }
 }
 
-// Cac chuc nang doc/luu sinh vien se duoc bo sung khi tich hop.
+static bool GhiTruong(FILE* f, const wchar_t* value) {
+    for (const wchar_t* p = value; *p; ++p) {
+        if ((*p == L'|' || *p == L'\\') && fputwc(L'\\', f) == WEOF) return false;
+        if (fputwc(*p, f) == WEOF) return false;
+    }
+    return true;
+}
+
+static bool DocSinhVien(FILE* f, DanhSachDac* ds) {
+    wchar_t dong[1024];
+    while (fgetws(dong, _countof(dong), f)) {
+        wchar_t* truong[9];
+        if (TachTruong(dong, truong, _countof(truong)) != 9 ||
+            ds->soLuong >= MAX_SINH_VIEN ||
+            wcslen(truong[0]) == 0 || wcslen(truong[0]) >= MAX_CHU ||
+            wcslen(truong[1]) == 0 || wcslen(truong[1]) >= MAX_CHU ||
+            wcslen(truong[2]) == 0 || wcslen(truong[2]) >= MAX_CHU) return false;
+
+        SinhVien sv = {};
+        wcsncpy_s(sv.ma, MAX_CHU, truong[0], _TRUNCATE);
+        wcsncpy_s(sv.hoTen, MAX_CHU, truong[1], _TRUNCATE);
+        wcsncpy_s(sv.maLop, MAX_CHU, truong[2], _TRUNCATE);
+        if (!DocSoNguyen(truong[3], &sv.soBuoiCoMat) ||
+            !DocSoNguyen(truong[4], &sv.tongSoBuoi) ||
+            !DocSoThuc(truong[5], &sv.diemGiuaKy) ||
+            !DocSoThuc(truong[6], &sv.diemCuoiKy) ||
+            !DocSoThuc(truong[7], &sv.diemChuyenCan) ||
+            !DocSoThuc(truong[8], &sv.diem) ||
+            sv.soBuoiCoMat > sv.tongSoBuoi || sv.diemGiuaKy < 0.0 || sv.diemGiuaKy > 10.0 ||
+            sv.diemCuoiKy < 0.0 || sv.diemCuoiKy > 10.0 ||
+            sv.diemChuyenCan < 0.0 || sv.diemChuyenCan > 10.0 || sv.diem < 0.0 ||
+            sv.diem > 10.0 || _finite(sv.diemGiuaKy) == 0 || _finite(sv.diemCuoiKy) == 0 ||
+            _finite(sv.diemChuyenCan) == 0 || _finite(sv.diem) == 0) return false;
+        if (TimDac(ds, sv.ma) >= 0) return false;
+        ds->ds[ds->soLuong++] = sv;
+    }
+    return feof(f) != 0 && ferror(f) == 0;
+}
+
+static bool DocDiemDanh(FILE* f, const DanhSachDac* sinhVien, LichSuDiemDanh* lichSuMoi) {
+    wchar_t dong[1024];
+    while (fgetws(dong, _countof(dong), f)) {
+        wchar_t* truong[5];
+        int ngay, thang, nam, coMat;
+        if (TachTruong(dong, truong, _countof(truong)) != 5 ||
+            lichSuMoi->soLuong >= MAX_DIEM_DANH ||
+            TimDac(const_cast<DanhSachDac*>(sinhVien), truong[0]) < 0 ||
+            !DocSoNguyen(truong[1], &ngay) || !DocSoNguyen(truong[2], &thang) ||
+            !DocSoNguyen(truong[3], &nam) || !DocSoNguyen(truong[4], &coMat) ||
+            ngay < 1 || ngay > 31 || thang < 1 || thang > 12 || nam < 1 || coMat > 1 ||
+            DaDiemDanh(lichSuMoi, truong[0], ngay, thang, nam)) return false;
+        if (!ThemBanGhi(lichSuMoi, truong[0], ngay, thang, nam, coMat)) return false;
+    }
+    return feof(f) != 0 && ferror(f) == 0;
+}
+
+static void HuyFileTam(FILE*& f, const wchar_t* path) {
+    if (f) fclose(f);
+    _wremove(path);
+}
+
 void LuuFile() {
+    const wchar_t* fileSvTam = L"sinhvien.txt.tmp";
+    const wchar_t* fileDdTam = L"diemdanh.txt.tmp";
+    FILE* fSv = NULL;
+    FILE* fDd = NULL;
+    if (_wfopen_s(&fSv, fileSvTam, L"w, ccs=UTF-8") != 0 ||
+        _wfopen_s(&fDd, fileDdTam, L"w, ccs=UTF-8") != 0) {
+        HuyFileTam(fSv, fileSvTam);
+        HuyFileTam(fDd, fileDdTam);
+        CanhBao(L"Không mở được file tạm để lưu dữ liệu.");
+        return;
+    }
+
+    bool ok = true;
+    for (int i = 0; i < danhSachDac.soLuong && ok; ++i) {
+        const SinhVien& sv = danhSachDac.ds[i];
+        ok = GhiTruong(fSv, sv.ma) && fputwc(L'|', fSv) != WEOF &&
+             GhiTruong(fSv, sv.hoTen) && fputwc(L'|', fSv) != WEOF &&
+             GhiTruong(fSv, sv.maLop) &&
+             fwprintf(fSv, L"|%d|%d|%.17g|%.17g|%.17g|%.17g\n", sv.soBuoiCoMat,
+                      sv.tongSoBuoi, sv.diemGiuaKy, sv.diemCuoiKy,
+                      sv.diemChuyenCan, sv.diem) >= 0;
+    }
+    for (int i = 0; i < lichSu.soLuong && ok; ++i) {
+        const BanGhiDiemDanh& b = lichSu.ds[i];
+        ok = GhiTruong(fDd, b.ma) &&
+             fwprintf(fDd, L"|%d|%d|%d|%d\n", b.ngay, b.thang, b.nam, b.coMat) >= 0;
+    }
+
+    if (fclose(fSv) != 0) ok = false;
+    if (fclose(fDd) != 0) ok = false;
+    if (!ok || !MoveFileExW(fileSvTam, TEN_FILE_SV, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) ||
+        !MoveFileExW(fileDdTam, TEN_FILE_DD, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        _wremove(fileSvTam);
+        _wremove(fileDdTam);
+        CanhBao(L"Không thể ghi đầy đủ dữ liệu ra file.");
+        return;
+    }
+    ThongBao(L"Đã lưu danh sách sinh viên và điểm danh.");
 }
 
 void DocFile() {
-    // Cho tich hop doc file va nap sinh vien vao bang giao dien.
+    FILE* fSv = NULL;
+    FILE* fDd = NULL;
+    if (_wfopen_s(&fSv, TEN_FILE_SV, L"r, ccs=UTF-8") != 0 ||
+        _wfopen_s(&fDd, TEN_FILE_DD, L"r, ccs=UTF-8") != 0) {
+        if (fSv) fclose(fSv);
+        if (fDd) fclose(fDd);
+        CanhBao(L"Không mở được file sinhvien.txt hoặc diemdanh.txt.");
+        return;
+    }
+
+    DanhSachDac sinhVienMoi = {};
+    LichSuDiemDanh lichSuMoi = {};
+    bool ok = DocSinhVien(fSv, &sinhVienMoi) && DocDiemDanh(fDd, &sinhVienMoi, &lichSuMoi);
+    if (fclose(fSv) != 0) ok = false;
+    if (fclose(fDd) != 0) ok = false;
+    if (!ok) {
+        CanhBao(L"File dữ liệu không hợp lệ hoặc bị hỏng; dữ liệu hiện tại được giữ nguyên.");
+        return;
+    }
+
+    XoaDuLieuCu();
+    danhSachDac = sinhVienMoi;
+    lichSu = lichSuMoi;
+    for (int i = 0; i < danhSachDac.soLuong; ++i) {
+        SinhVien* sv = &danhSachDac.ds[i];
+        themSinhVienAVL(caySinhVien, *sv);
+        ThemLienKet(&danhSachLienKet, sv);
+        ThemCay(&cayXepHang, sv);
+    }
+    TinhLaiDiemTatCa();
+    NapBangSinhVien();
+    NapBangDiemSo();
+    for (int i = 0; i < lichSu.soLuong; ++i) {
+        const BanGhiDiemDanh& b = lichSu.ds[i];
+        wchar_t ngayChu[32];
+        wchar_t trangThai[16];
+        swprintf_s(ngayChu, L"%02d/%02d/%04d", b.ngay, b.thang, b.nam);
+        wcscpy_s(trangThai, b.coMat ? L"Có mặt" : L"Vắng");
+        ThemDong(bangDiemDanh, b.ma, ngayChu, trangThai, NULL);
+    }
+    ThongBao(L"Đã đọc dữ liệu sinh viên và điểm danh.");
 }
 
 // ===== XUAT BAO CAO HOC VU =====
