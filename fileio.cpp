@@ -173,10 +173,124 @@ static void HuyFileTam(FILE*& f, const wchar_t* path) {
     _wremove(path);
 }
 
+
 void LuuFile() {
+    const wchar_t* fileSvTam = L"sinhvien.txt.tmp";
+    const wchar_t* fileDdTam = L"diemdanh.txt.tmp";
+
+    FILE* fSv = NULL;
+    FILE* fDd = NULL;
+
+    if (_wfopen_s(&fSv, fileSvTam, L"w, ccs=UTF-8") != 0 ||
+        _wfopen_s(&fDd, fileDdTam, L"w, ccs=UTF-8") != 0) {
+
+        HuyFileTam(fSv, fileSvTam);
+        HuyFileTam(fDd, fileDdTam);
+
+        CanhBao(L"Không mở được file tạm để lưu dữ liệu.");
+        return;
+    }
+
+    bool thanhCong = true;
+
+    // 1. Luu danh sach sinh vien
+    for (int i = 0; i < danhSachDac.soLuong && thanhCong; i++) {
+        SinhVien* sv = &danhSachDac.ds[i];
+
+        thanhCong =
+            GhiTruong(fSv, sv->ma) &&
+            fputwc(L'|', fSv) != WEOF &&
+            GhiTruong(fSv, sv->hoTen) &&
+            fputwc(L'|', fSv) != WEOF &&
+            GhiTruong(fSv, sv->maLop) &&
+            fwprintf(fSv, L"|%d|%d|%.17g|%.17g|%.17g|%.17g\n",
+                sv->soBuoiCoMat,
+                sv->tongSoBuoi,
+                sv->diemGiuaKy,
+                sv->diemCuoiKy,
+                sv->diemChuyenCan,
+                sv->diem) >= 0;
+    }
+
+    // 2. Luu lich su diem danh
+    for (int i = 0; i < lichSu.soLuong && thanhCong; i++) {
+        BanGhiDiemDanh* bd = &lichSu.ds[i];
+
+        thanhCong =
+            GhiTruong(fDd, bd->ma) &&
+            fwprintf(fDd, L"|%d|%d|%d|%d\n",
+                bd->ngay,
+                bd->thang,
+                bd->nam,
+                bd->coMat) >= 0;
+    }
+
+    // 3. Kiem tra loi ghi file
+    if (fflush(fSv) != 0 || ferror(fSv) ||
+        fflush(fDd) != 0 || ferror(fDd)) {
+        thanhCong = false;
+    }
+
+    if (fclose(fSv) != 0) thanhCong = false;
+    fSv = NULL;
+
+    if (fclose(fDd) != 0) thanhCong = false;
+    fDd = NULL;
+
+    if (!thanhCong) {
+        _wremove(fileSvTam);
+        _wremove(fileDdTam);
+        CanhBao(L"Lỗi khi ghi dữ liệu vào file.");
+        return;
+    }
+
+    // 4. Thay file sinh vien cu
+    if (!MoveFileExW(
+        fileSvTam,
+        TEN_FILE_SV,
+        MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+
+        _wremove(fileSvTam);
+        _wremove(fileDdTam);
+
+        CanhBao(L"Không thể cập nhật file sinhvien.txt.");
+        return;
+    }
+
+    // 5. Thay file diem danh cu
+    if (!MoveFileExW(
+        fileDdTam,
+        TEN_FILE_DD,
+        MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+
+        _wremove(fileDdTam);
+        CanhBao(L"Không thể cập nhật file diemdanh.txt.");
+        return;
+    }
+
+    ThongBao(L"Đã lưu dữ liệu thành công.");
 }
 
+
+
 void DocFile() {
+    FILE* fSv = NULL;
+    FILE* fDd = NULL;
+
+    if (_wfopen_s(&fSv, TEN_FILE_SV, L"r, ccs=UTF-8") != 0 ||
+        _wfopen_s(&fDd, TEN_FILE_DD, L"r, ccs=UTF-8") != 0) {
+
+        if (fSv) fclose(fSv);
+        if (fDd) fclose(fDd);
+
+        CanhBao(L"Không mở được file sinhvien.txt hoặc diemdanh.txt.");
+        return;
+    }
+
+    // Dong file sau khi mo thanh cong.
+    // Phan doc du lieu se duoc bo sung tai day.
+    fclose(fSv);
+    fclose(fDd);
 }
 
 // ===== XUAT BAO CAO HOC VU =====
