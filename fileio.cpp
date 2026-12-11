@@ -5,13 +5,44 @@
 #include "cautruc.h"
 #include "fileio.h"
 #include "CayAVL.h"
+extern LichSuDiemDanh lichSu;
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <wchar.h>
 #include <wctype.h>
 #include <float.h>
+// Nap lich su diem danh len bang giao dien
+void NapBangDiemDanh() {
+    if (bangDiemDanh == NULL) return;
 
+    for (int i = 0; i < lichSu.soLuong; i++) {
+        BanGhiDiemDanh* bd = &lichSu.ds[i];
+
+        wchar_t ngayChu[MAX_CHU];
+
+        swprintf_s(
+            ngayChu,
+            MAX_CHU,
+            L"%02d/%02d/%04d",
+            bd->ngay,
+            bd->thang,
+            bd->nam
+        );
+
+        const wchar_t* trangThai =
+            bd->coMat ? L"Có mặt" : L"Vắng";
+
+        ThemDong(
+            bangDiemDanh,
+            bd->ma,
+            ngayChu,
+            trangThai,
+            NULL
+        );
+    }
+}
+void NapBangDiemSo();
 // Xoa khoang trang o dau/cuoi mot truong doc tu file bang.
 void CatKhoangTrang(wchar_t* chuoi) {
     if (chuoi == NULL) return;
@@ -303,9 +334,15 @@ void DocFile() {
     }
 
     // 5. Dong file
-    fclose(fSv);
-    fclose(fDd);
+    if (fSv != NULL) {
+        fclose(fSv);
+        fSv = NULL;
+    }
 
+    if (fDd != NULL) {
+        fclose(fDd);
+        fDd = NULL;
+    }
     // 6. Kiem tra ket qua
     if (!thanhCong) {
         CanhBao(L"Dữ liệu trong file không hợp lệ hoặc bị lỗi.");
@@ -332,6 +369,8 @@ void DocFile() {
     TinhLaiDiemTatCa();
 
     NapBangSinhVien();
+    NapBangDiemSo();
+    NapBangDiemDanh();
 
     ThongBao(L"Đọc dữ liệu từ file thành công.");
 }
