@@ -44,8 +44,8 @@ void TaoTrangSinhVien(HWND p) {
     TaoNut(p, IDC_BTN_XOA_SV, L"Xóa", 164, 126, 90);
     TaoNut(p, IDC_BTN_SUA_SV, L"Sửa", 264, 126, 90);
 
-    TaoNut(p, IDC_BTN_LUU_FILE, L"Lưu dữ liệu", 380, 126, 112);
-    TaoNut(p, IDC_BTN_DOC_FILE, L"Đọc dữ liệu", 502, 126, 112);
+    TaoNut(p, IDC_BT_LUUFILE, L"Lưu dữ liệu", 380, 126, 112);
+    TaoNut(p, IDC_BT_DOCFILE, L"Đọc dữ liệu", 502, 126, 112);
     TaoNut(p, IDC_BTN_XUAT_BAO_CAO, L"Xuất báo cáo", 624, 126, 126);
 
     bangSinhVien = TaoBang(p, IDC_BANG_SINH_VIEN,
@@ -156,7 +156,7 @@ void TaoTrangQuanTri(HWND p) {
 void AnThaoTacSinhVien() {
     const int controls[] = {
         IDC_MA_SV, IDC_HO_TEN, IDC_MA_LOP, IDC_BTN_THEM_SV,
-        IDC_BTN_XOA_SV, IDC_BTN_SUA_SV, IDC_BTN_LUU_FILE,
+        IDC_BTN_XOA_SV, IDC_BTN_SUA_SV, IDC_BT_LUUFILE,
         IDC_BTN_XUAT_BAO_CAO, IDC_MA_DIEM_DANH, IDC_NGAY_HOC,
         IDC_CO_MAT, IDC_BTN_LUU_DIEM_DANH, IDC_MA_NHAP_DIEM,
         IDC_DIEM_GIUA_KY, IDC_DIEM_CUOI_KY, IDC_BTN_CAP_NHAT_DIEM

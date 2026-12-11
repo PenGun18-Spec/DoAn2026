@@ -174,88 +174,9 @@ static void HuyFileTam(FILE*& f, const wchar_t* path) {
 }
 
 void LuuFile() {
-    const wchar_t* fileSvTam = L"sinhvien.txt.tmp";
-    const wchar_t* fileDdTam = L"diemdanh.txt.tmp";
-    FILE* fSv = NULL;
-    FILE* fDd = NULL;
-    if (_wfopen_s(&fSv, fileSvTam, L"w, ccs=UTF-8") != 0 ||
-        _wfopen_s(&fDd, fileDdTam, L"w, ccs=UTF-8") != 0) {
-        HuyFileTam(fSv, fileSvTam);
-        HuyFileTam(fDd, fileDdTam);
-        CanhBao(L"Không mở được file tạm để lưu dữ liệu.");
-        return;
-    }
-
-    bool ok = true;
-    for (int i = 0; i < danhSachDac.soLuong && ok; ++i) {
-        const SinhVien& sv = danhSachDac.ds[i];
-        ok = GhiTruong(fSv, sv.ma) && fputwc(L'|', fSv) != WEOF &&
-             GhiTruong(fSv, sv.hoTen) && fputwc(L'|', fSv) != WEOF &&
-             GhiTruong(fSv, sv.maLop) &&
-             fwprintf(fSv, L"|%d|%d|%.17g|%.17g|%.17g|%.17g\n", sv.soBuoiCoMat,
-                      sv.tongSoBuoi, sv.diemGiuaKy, sv.diemCuoiKy,
-                      sv.diemChuyenCan, sv.diem) >= 0;
-    }
-    for (int i = 0; i < lichSu.soLuong && ok; ++i) {
-        const BanGhiDiemDanh& b = lichSu.ds[i];
-        ok = GhiTruong(fDd, b.ma) &&
-             fwprintf(fDd, L"|%d|%d|%d|%d\n", b.ngay, b.thang, b.nam, b.coMat) >= 0;
-    }
-
-    if (fclose(fSv) != 0) ok = false;
-    if (fclose(fDd) != 0) ok = false;
-    if (!ok || !MoveFileExW(fileSvTam, TEN_FILE_SV, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) ||
-        !MoveFileExW(fileDdTam, TEN_FILE_DD, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        _wremove(fileSvTam);
-        _wremove(fileDdTam);
-        CanhBao(L"Không thể ghi đầy đủ dữ liệu ra file.");
-        return;
-    }
-    ThongBao(L"Đã lưu danh sách sinh viên và điểm danh.");
 }
 
 void DocFile() {
-    FILE* fSv = NULL;
-    FILE* fDd = NULL;
-    if (_wfopen_s(&fSv, TEN_FILE_SV, L"r, ccs=UTF-8") != 0 ||
-        _wfopen_s(&fDd, TEN_FILE_DD, L"r, ccs=UTF-8") != 0) {
-        if (fSv) fclose(fSv);
-        if (fDd) fclose(fDd);
-        CanhBao(L"Không mở được file sinhvien.txt hoặc diemdanh.txt.");
-        return;
-    }
-
-    DanhSachDac sinhVienMoi = {};
-    LichSuDiemDanh lichSuMoi = {};
-    bool ok = DocSinhVien(fSv, &sinhVienMoi) && DocDiemDanh(fDd, &sinhVienMoi, &lichSuMoi);
-    if (fclose(fSv) != 0) ok = false;
-    if (fclose(fDd) != 0) ok = false;
-    if (!ok) {
-        CanhBao(L"File dữ liệu không hợp lệ hoặc bị hỏng; dữ liệu hiện tại được giữ nguyên.");
-        return;
-    }
-
-    XoaDuLieuCu();
-    danhSachDac = sinhVienMoi;
-    lichSu = lichSuMoi;
-    for (int i = 0; i < danhSachDac.soLuong; ++i) {
-        SinhVien* sv = &danhSachDac.ds[i];
-        themSinhVienAVL(caySinhVien, *sv);
-        ThemLienKet(&danhSachLienKet, sv);
-        ThemCayTheoMa(&cayXepHang, &caySinhVien, sv);
-    }
-    TinhLaiDiemTatCa();
-    NapBangSinhVien();
-    NapBangDiemSo();
-    for (int i = 0; i < lichSu.soLuong; ++i) {
-        const BanGhiDiemDanh& b = lichSu.ds[i];
-        wchar_t ngayChu[32];
-        wchar_t trangThai[16];
-        swprintf_s(ngayChu, L"%02d/%02d/%04d", b.ngay, b.thang, b.nam);
-        wcscpy_s(trangThai, b.coMat ? L"Có mặt" : L"Vắng");
-        ThemDong(bangDiemDanh, b.ma, ngayChu, trangThai, NULL);
-    }
-    ThongBao(L"Đã đọc dữ liệu sinh viên và điểm danh.");
 }
 
 // ===== XUAT BAO CAO HOC VU =====

@@ -5,14 +5,14 @@
 void XuLyLenhNut(WORD id, WORD thongBao) {
     if (thongBao != BN_CLICKED) return;
 
-    if (gNguoiDungLaSinhVien && id != IDC_BTN_DOC_FILE &&
+    if (gNguoiDungLaSinhVien && id != IDC_BT_DOCFILE &&
         id != IDC_BTN_XEM_TOP_K && id != IDC_BTN_TRA_CUU_HANG) return;
 
     if (id == IDC_BTN_THEM_SV) ThemSinhVien();
     else if (id == IDC_BTN_XOA_SV) XoaSinhVien();
     else if (id == IDC_BTN_SUA_SV) SuaSinhVien();
-    else if (id == IDC_BTN_LUU_FILE) LuuFile();
-    else if (id == IDC_BTN_DOC_FILE) DocFile();
+    else if (id == IDC_BT_LUUFILE) LuuFile();
+    else if (id == IDC_BT_DOCFILE) DocFile();
     else if (id == IDC_BTN_XUAT_BAO_CAO) XuatBaoCao();
     else if (id == IDC_BTN_LUU_DIEM_DANH) LuuDiemDanh();
     else if (id == IDC_BTN_XEM_TOP_K) XemXepHang();
