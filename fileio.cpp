@@ -277,21 +277,67 @@ void DocFile() {
     FILE* fSv = NULL;
     FILE* fDd = NULL;
 
-    if (_wfopen_s(&fSv, TEN_FILE_SV, L"r, ccs=UTF-8") != 0 ||
-        _wfopen_s(&fDd, TEN_FILE_DD, L"r, ccs=UTF-8") != 0) {
+    // Tao danh sach tam de doc du lieu
+    DanhSachDac dsMoi = {};
+    LichSuDiemDanh lichSuMoi = {};
 
-        if (fSv) fclose(fSv);
-        if (fDd) fclose(fDd);
-
-        CanhBao(L"Không mở được file sinhvien.txt hoặc diemdanh.txt.");
+    // 1. Mo file sinh vien
+    if (_wfopen_s(&fSv, TEN_FILE_SV, L"r, ccs=UTF-8") != 0) {
+        CanhBao(L"Không mở được file sinhvien.txt.");
         return;
     }
 
-    // Dong file sau khi mo thanh cong.
-    // Phan doc du lieu se duoc bo sung tai day.
+    // 2. Mo file diem danh
+    if (_wfopen_s(&fDd, TEN_FILE_DD, L"r, ccs=UTF-8") != 0) {
+        fclose(fSv);
+        CanhBao(L"Không mở được file diemdanh.txt.");
+        return;
+    }
+
+    // 3. Doc danh sach sinh vien
+    bool thanhCong = DocSinhVien(fSv, &dsMoi);
+
+    // 4. Neu doc sinh vien thanh cong thi doc diem danh
+    if (thanhCong) {
+        thanhCong = DocDiemDanh(fDd, &dsMoi, &lichSuMoi);
+    }
+
+    // 5. Dong file
     fclose(fSv);
     fclose(fDd);
+
+    // 6. Kiem tra ket qua
+    if (!thanhCong) {
+        CanhBao(L"Dữ liệu trong file không hợp lệ hoặc bị lỗi.");
+        return;
+    }
+
+    // 7. Xoa du lieu cu trong bo nho
+    XoaDuLieuCu();
+
+    // 8. Nap du lieu moi vao danh sach chinh
+    danhSachDac = dsMoi;
+    lichSu = lichSuMoi;
+
+    // 9. Nap sinh vien vao danh sach lien ket va cay AVL
+    for (int i = 0; i < danhSachDac.soLuong; i++) {
+        SinhVien* sv = &danhSachDac.ds[i];
+
+        ThemLienKet(&danhSachLienKet, sv);
+
+        themSinhVienAVL(caySinhVien, *sv);
+    }
+
+    // 10. Tinh lai diem va cap nhat bang
+    TinhLaiDiemTatCa();
+
+    NapBangSinhVien();
+
+    ThongBao(L"Đọc dữ liệu từ file thành công.");
 }
+
+
+    
 
 // ===== XUAT BAO CAO HOC VU =====
 // Ghi ra baocao.txt: thong ke tong ket + bang xep hang day du
